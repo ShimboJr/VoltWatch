@@ -28,7 +28,32 @@ A lightweight Windows 11 system-tray application that monitors laptop battery an
 - Windows 10 / 11 (runs headless on other platforms for development)
 
 ```bat
+cd agent
+
+# Windows OS Users
 pip install -r requirements.txt
+
+# Linux OS Users
+sudo apt update
+
+sudo apt install -y \
+python3-psutil \
+python3-requests \
+python3-pystray \
+python3-pil \
+python3-keyring \
+python3-pytest \
+python3-pytest-cov
+
+# Mac OS Users
+brew install python@3.12
+
+python3.12 -m venv .venv312
+source .venv312/bin/activate
+
+python -m pip install --upgrade pip
+
+python -m pip install -r requirements.txt
 ```
 
 ---

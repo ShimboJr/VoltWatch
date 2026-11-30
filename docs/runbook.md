@@ -201,8 +201,9 @@ Vercel assigns `your-voltwatch.vercel.app` automatically. To use a custom domain
 Full instructions are in `agent/README.md`. Quick steps:
 
 ```powershell
-# Windows OS Users
 cd agent
+
+# Windows OS Users
 pip install -r requirements.txt
 
 # Linux OS Users
@@ -216,6 +217,16 @@ python3-pil \
 python3-keyring \
 python3-pytest \
 python3-pytest-cov
+
+# Mac OS Users
+brew install python@3.12
+
+python3.12 -m venv .venv312
+source .venv312/bin/activate
+
+python -m pip install --upgrade pip
+
+python -m pip install -r requirements.txt
 
 # First run — supply API URL and token to skip the GUI pairing dialog:
 python voltwatch_agent.py --api https://your-voltwatch.vercel.app/api/v1 --token YOUR_DEVICE_TOKEN
