@@ -17,17 +17,17 @@
 
 // ── Cache names (bump CACHE_VERSION to force full refresh) ───────────────────
 
-const CACHE_VERSION = 'v7';
-const SHELL_CACHE   = `vw-shell-${CACHE_VERSION}`;
-const API_CACHE     = `vw-api-${CACHE_VERSION}`;
-const ASSET_CACHE   = `vw-assets-${CACHE_VERSION}`;
+const CACHE_VERSION = 'v8';
+const SHELL_CACHE = `vw-shell-${CACHE_VERSION}`;
+const API_CACHE = `vw-api-${CACHE_VERSION}`;
+const ASSET_CACHE = `vw-assets-${CACHE_VERSION}`;
 
 // ── App shell URLs to precache ────────────────────────────────────────────────
 
 const SHELL_URLS = [
   '/',
   '/app.html',
-  '/manifest.webmanifest',
+  '/manifest.webmanifest?v=2',
   '/css/tokens.css',
   '/css/base.css',
   '/css/components.css',
@@ -61,10 +61,10 @@ const SHELL_URLS = [
   '/favicon.ico',
   '/icons/favicon.svg',
   '/icons/logo.svg',
-  '/icons/apple-touch-icon.png',
-  '/icons/badge-96.png',
-  '/icons/icon-192.png',
-  '/icons/icon-512.png',
+  '/icons/apple-touch-icon.png?v=2',
+  '/icons/badge-96.png?v=2',
+  '/icons/icon-192.png?v=2',
+  '/icons/icon-512.png?v=2',
 ];
 
 // API paths to cache (last good response)
@@ -131,8 +131,8 @@ self.addEventListener('fetch', (event) => {
 
   // Only handle same-origin and allowed CDN/font-file origins
   if (url.origin !== location.origin &&
-      !url.hostname.includes('fonts.gstatic.com') &&
-      !url.hostname.includes('cdn.jsdelivr.net')) {
+    !url.hostname.includes('fonts.gstatic.com') &&
+    !url.hostname.includes('cdn.jsdelivr.net')) {
     return;
   }
 
@@ -199,7 +199,7 @@ async function _serveShell(request) {
 }
 
 async function _staleWhileRevalidate(request) {
-  const cache  = await caches.open(ASSET_CACHE);
+  const cache = await caches.open(ASSET_CACHE);
   const cached = await cache.match(request);
 
   const fetchPromise = fetch(request).then(res => {
@@ -250,21 +250,21 @@ self.addEventListener('push', (event) => {
   }
 
   const { title, body, icon, vibrate, data: payload } = data;
-  const severity  = payload?.severity || 'info';
-  const isCrit    = severity === 'critical';
+  const severity = payload?.severity || 'info';
+  const isCrit = severity === 'critical';
 
   const options = {
     body,
-    icon:             '/icons/icon-192.png',
-    badge:            '/icons/badge-96.png',
-    vibrate:          vibrate || [200],
+    icon: '/icons/icon-192.png?v=2',
+    badge: '/icons/badge-96.png?v=2',
+    vibrate: vibrate || [200],
     requireInteraction: isCrit,
-    tag:              payload?.alertId ? `alert-${payload.alertId}` : 'voltwatch',
-    renotify:         true,
-    data:             payload || {},
+    tag: payload?.alertId ? `alert-${payload.alertId}` : 'voltwatch',
+    renotify: true,
+    data: payload || {},
     actions: [
-      { action: 'ack',     title: '✓ Acknowledge' },
-      { action: 'snooze',  title: '⏸ Snooze 10m' },
+      { action: 'ack', title: '✓ Acknowledge' },
+      { action: 'snooze', title: '⏸ Snooze 10m' },
     ],
   };
 
@@ -274,7 +274,7 @@ self.addEventListener('push', (event) => {
 
   // Update app badge if supported
   if (navigator.setAppBadge) {
-    navigator.setAppBadge(1).catch(() => {});
+    navigator.setAppBadge(1).catch(() => { });
   }
 });
 
@@ -282,7 +282,7 @@ self.addEventListener('push', (event) => {
 
 self.addEventListener('notificationclick', (event) => {
   const { action, notification } = event;
-  const alertId  = notification.data?.alertId;
+  const alertId = notification.data?.alertId;
   const deviceId = notification.data?.deviceId;
   const targetUrl = `${self.location.origin}/app#/alerts`;
 
@@ -300,7 +300,7 @@ self.addEventListener('notificationclick', (event) => {
       }
 
       // Clear badge
-      if (navigator.clearAppBadge) navigator.clearAppBadge().catch(() => {});
+      if (navigator.clearAppBadge) navigator.clearAppBadge().catch(() => { });
 
       // Focus existing window or open new
       const allClients = await clients.matchAll({ type: 'window', includeUncontrolled: true });

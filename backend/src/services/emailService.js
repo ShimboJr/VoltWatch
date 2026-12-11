@@ -44,7 +44,7 @@ function _htmlShell(body) {
   <div class="wrapper">
     <div class="header">
       <div class="logo-wrap">
-        <img class="logo-img" src="${config.appUrl}/icons/icon-192.png" alt="VoltWatch logo" width="44" height="44" />
+        <img class="logo-img" src="${config.appUrl}/icons/icon-192.png?v=2" alt="VoltWatch logo" width="44" height="44" />
         <span class="logo">Volt<span>Watch</span></span>
       </div>
       <div class="tagline">Real-time battery monitor for your trading laptop</div>
