@@ -25,12 +25,14 @@ function _htmlShell(body) {
   <style>
     body { margin: 0; padding: 0; background: #0d1117; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; color: #e6edf3; }
     .wrapper { max-width: 560px; margin: 40px auto; background: #161b22; border-radius: 12px; overflow: hidden; border: 1px solid #30363d; }
-    .header { background: linear-gradient(135deg, #0d1117 0%, #1c2128 100%); padding: 32px 40px; text-align: center; border-bottom: 1px solid #30363d; }
-    .logo { font-size: 28px; font-weight: 800; color: #58a6ff; letter-spacing: -0.5px; }
-    .logo span { color: #f78166; }
-    .tagline { color: #8b949e; font-size: 13px; margin-top: 4px; }
+    .header { background: linear-gradient(135deg, #0b1120 0%, #15223d 100%); padding: 32px 40px; text-align: center; border-bottom: 1px solid #30363d; }
+    .logo-wrap { display: inline-flex; align-items: center; justify-content: center; gap: 12px; }
+    .logo-img { width: 44px; height: 44px; border-radius: 11px; vertical-align: middle; }
+    .logo { font-size: 28px; font-weight: 800; color: #38bdf8; letter-spacing: -0.5px; vertical-align: middle; }
+    .logo span { color: #34d399; }
+    .tagline { color: #8b949e; font-size: 13px; margin-top: 8px; }
     .body { padding: 32px 40px; }
-    .btn { display: inline-block; margin: 24px 0; padding: 14px 32px; background: linear-gradient(135deg, #238636, #2ea043); color: #ffffff !important; text-decoration: none; border-radius: 8px; font-weight: 600; font-size: 15px; letter-spacing: 0.3px; }
+    .btn { display: inline-block; margin: 24px 0; padding: 14px 32px; background: linear-gradient(135deg, #2563eb, #10b981); color: #ffffff !important; text-decoration: none; border-radius: 8px; font-weight: 600; font-size: 15px; letter-spacing: 0.3px; }
     .divider { border: none; border-top: 1px solid #30363d; margin: 24px 0; }
     .small { color: #8b949e; font-size: 12px; line-height: 1.6; }
     .footer { padding: 20px 40px; background: #0d1117; text-align: center; color: #484f58; font-size: 12px; border-top: 1px solid #30363d; }
@@ -41,8 +43,11 @@ function _htmlShell(body) {
 <body>
   <div class="wrapper">
     <div class="header">
-      <div class="logo">⚡ Volt<span>Watch</span></div>
-      <div class="tagline">Battery monitor for your trading laptop</div>
+      <div class="logo-wrap">
+        <img class="logo-img" src="${config.appUrl}/icons/icon-192.png" alt="VoltWatch logo" width="44" height="44" />
+        <span class="logo">Volt<span>Watch</span></span>
+      </div>
+      <div class="tagline">Real-time battery monitor for your trading laptop</div>
     </div>
     <div class="body">${body}</div>
     <div class="footer">

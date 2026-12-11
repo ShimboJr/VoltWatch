@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="40 40 432 432" fill="none">
+  <defs>
+    <linearGradient id="vwm-ring" x1="15%" y1="85%" x2="85%" y2="15%">
+      <stop offset="0%" stop-color="#2563eb"/>
+      <stop offset="45%" stop-color="#0284c7"/>
+      <stop offset="80%" stop-color="#10b981"/>
+      <stop offset="100%" stop-color="#22c55e"/>
+    </linearGradient>
+    <linearGradient id="vwm-left" x1="20%" y1="15%" x2="65%" y2="88%">
+      <stop offset="0%" stop-color="#38bdf8"/>
+      <stop offset="40%" stop-color="#2563eb"/>
+      <stop offset="100%" stop-color="#1d4ed8"/>
+    </linearGradient>
+    <linearGradient id="vwm-bolt" x1="76%" y1="14%" x2="38%" y2="88%">
+      <stop offset="0%" stop-color="#4ade80"/>
+      <stop offset="35%" stop-color="#10b981"/>
+      <stop offset="75%" stop-color="#059669"/>
+      <stop offset="100%" stop-color="#0284c7"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Subtle dial track (visible on both light and dark themes) -->
+  <circle cx="256" cy="256" r="168" stroke="#64748b" stroke-opacity="0.22" stroke-width="26"/>
+
+  <!-- Cardinal watch calibration ticks -->
+  <g stroke="#64748b" stroke-opacity="0.45" stroke-width="7" stroke-linecap="round">
+    <line x1="256" y1="48"  x2="256" y2="66"/>
+    <line x1="464" y1="256" x2="446" y2="256"/>
+    <line x1="256" y1="464" x2="256" y2="446"/>
+    <line x1="48"  y1="256" x2="66"  y2="256"/>
+  </g>
+
+  <!-- Active power gauge arc -->
+  <path d="M 413.9 198.5 A 168 168 0 1 1 273.6 88.9"
+        stroke="url(#vwm-ring)"
+        stroke-width="28"
+        stroke-linecap="round"/>
+
+  <!-- Live telemetry pulse dot -->
+  <circle cx="413.9" cy="198.5" r="16" fill="#22c55e" fill-opacity="0.32"/>
+  <circle cx="413.9" cy="198.5" r="8" fill="#22c55e"/>
+  <circle cx="413.9" cy="198.5" r="4" fill="#ffffff"/>
+
+  <!-- Central V-Bolt Monogram -->
+  <polygon points="150,180 208,180 264,324 236,374" fill="url(#vwm-left)"/>
+  <polygon points="150,180 180,180 248,348 236,374" fill="#ffffff" fill-opacity="0.18"/>
+  <polygon points="244,274 264,324 236,374 226,348" fill="#0f172a" fill-opacity="0.20"/>
+  <polygon points="236,374 294,256 248,256 376,104 330,220 380,220" fill="url(#vwm-bolt)"/>
+  <polygon points="248,256 376,104 348,176 276,244" fill="#ffffff" fill-opacity="0.22"/>
+</svg>
+

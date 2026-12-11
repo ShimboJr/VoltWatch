@@ -1,4 +1,6 @@
-# ⚡ VoltWatch
+<p align="left">
+  <img src="dashboard/icons/logo-wordmark.svg" alt="VoltWatch" height="64" />
+</p>
 
 **Laptop battery monitoring and remote alert system for unattended Windows trading rigs.**
 

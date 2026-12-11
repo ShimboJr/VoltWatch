@@ -24,11 +24,19 @@
 }
 
 .login-brand .brand-icon {
-  font-size: 3rem;
-  display: block;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   margin-bottom: var(--space-3);
-  filter: drop-shadow(0 0 20px var(--c-charging-dim));
+  filter: drop-shadow(0 8px 24px var(--c-charging-dim));
   animation: float 3s ease-in-out infinite;
+}
+
+.login-brand-logo {
+  width: 72px;
+  height: 72px;
+  border-radius: 18px;
+  display: block;
 }
 
 @keyframes float {
@@ -314,13 +322,27 @@
 
 /* ── Topbar ──────────────────────────────────────────────────── */
 .topbar-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
   font-weight: 800;
   font-size: var(--text-lg);
+  text-decoration: none;
+  flex-shrink: 0;
+}
+
+.topbar-brand .brand-logo,
+.sidebar-brand .brand-logo {
+  display: block;
+  flex-shrink: 0;
+}
+
+.topbar-brand .brand-wordmark,
+.sidebar-brand .brand-wordmark {
   background: linear-gradient(135deg, var(--c-charging), var(--c-ok));
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
-  flex-shrink: 0;
 }
 
 .device-switcher {
@@ -344,13 +366,13 @@
 
 /* ── Sidebar brand ───────────────────────────────────────────── */
 .sidebar-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
   padding: 0 var(--space-5) var(--space-6);
   font-size: var(--text-xl);
   font-weight: 800;
-  background: linear-gradient(135deg, var(--c-charging), var(--c-ok));
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
+  text-decoration: none;
 }
 
 /* ── Responsive tweaks ───────────────────────────────────────── */

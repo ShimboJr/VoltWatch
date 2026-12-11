@@ -45,6 +45,7 @@ pyinstaller ^
     --name VoltWatchAgent ^
     --icon assets\icon.ico ^
     --add-data "voltwatch_agent;voltwatch_agent" ^
+    --add-data "assets;assets" ^
     --version-file version_info.txt ^
     --hidden-import keyring.backends.Windows ^
     --hidden-import pystray._win32 ^

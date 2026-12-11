@@ -17,7 +17,7 @@
 
 // ── Cache names (bump CACHE_VERSION to force full refresh) ───────────────────
 
-const CACHE_VERSION = 'v6';
+const CACHE_VERSION = 'v7';
 const SHELL_CACHE   = `vw-shell-${CACHE_VERSION}`;
 const API_CACHE     = `vw-api-${CACHE_VERSION}`;
 const ASSET_CACHE   = `vw-assets-${CACHE_VERSION}`;
@@ -58,6 +58,11 @@ const SHELL_URLS = [
   '/js/pages/glance.js',
   '/js/components/ring-gauge.js',
   '/js/components/sparkline.js',
+  '/favicon.ico',
+  '/icons/favicon.svg',
+  '/icons/logo.svg',
+  '/icons/apple-touch-icon.png',
+  '/icons/badge-96.png',
   '/icons/icon-192.png',
   '/icons/icon-512.png',
 ];
@@ -250,8 +255,8 @@ self.addEventListener('push', (event) => {
 
   const options = {
     body,
-    icon:             icon ? undefined : '/icons/icon-192.png',
-    badge:            '/icons/icon-192.png',
+    icon:             '/icons/icon-192.png',
+    badge:            '/icons/badge-96.png',
     vibrate:          vibrate || [200],
     requireInteraction: isCrit,
     tag:              payload?.alertId ? `alert-${payload.alertId}` : 'voltwatch',

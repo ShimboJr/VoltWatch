@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 96" fill="none">
+  <defs>
+    <radialGradient id="lw-bg" cx="50%" cy="35%" r="70%">
+      <stop offset="0%" stop-color="#182848"/>
+      <stop offset="52%" stop-color="#0d1629"/>
+      <stop offset="100%" stop-color="#060a13"/>
+    </radialGradient>
+    <linearGradient id="lw-rim" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#60a5fa" stop-opacity="0.5"/>
+      <stop offset="100%" stop-color="#22c55e" stop-opacity="0.4"/>
+    </linearGradient>
+    <linearGradient id="lw-ring" x1="15%" y1="85%" x2="85%" y2="15%">
+      <stop offset="0%" stop-color="#2563eb"/>
+      <stop offset="45%" stop-color="#0ea5e9"/>
+      <stop offset="100%" stop-color="#22c55e"/>
+    </linearGradient>
+    <linearGradient id="lw-left" x1="20%" y1="15%" x2="65%" y2="88%">
+      <stop offset="0%" stop-color="#7dd3fc"/>
+      <stop offset="40%" stop-color="#3b82f6"/>
+      <stop offset="100%" stop-color="#1d4ed8"/>
+    </linearGradient>
+    <linearGradient id="lw-bolt" x1="76%" y1="14%" x2="38%" y2="88%">
+      <stop offset="0%" stop-color="#a7f3d0"/>
+      <stop offset="25%" stop-color="#4ade80"/>
+      <stop offset="68%" stop-color="#10b981"/>
+      <stop offset="100%" stop-color="#0284c7"/>
+    </linearGradient>
+    <linearGradient id="lw-text" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#3b82f6"/>
+      <stop offset="55%" stop-color="#0ea5e9"/>
+      <stop offset="100%" stop-color="#10b981"/>
+    </linearGradient>
+  </defs>
+
+  <!-- App Icon Badge (88x88 scaled from 512x512) -->
+  <g transform="translate(4, 4) scale(0.171875)">
+    <rect x="16" y="16" width="480" height="480" rx="112" fill="url(#lw-bg)"/>
+    <rect x="18" y="18" width="476" height="476" rx="110" stroke="url(#lw-rim)" stroke-width="5"/>
+    <circle cx="256" cy="256" r="168" stroke="#94a3b8" stroke-opacity="0.16" stroke-width="24"/>
+    <path d="M 413.9 198.5 A 168 168 0 1 1 273.6 88.9"
+          stroke="url(#lw-ring)" stroke-width="28" stroke-linecap="round"/>
+    <circle cx="413.9" cy="198.5" r="14" fill="#4ade80" fill-opacity="0.35"/>
+    <circle cx="413.9" cy="198.5" r="7.5" fill="#ecfdf5"/>
+    <polygon points="150,180 208,180 264,324 236,374" fill="url(#lw-left)"/>
+    <polygon points="150,180 180,180 248,348 236,374" fill="#ffffff" fill-opacity="0.16"/>
+    <polygon points="236,374 294,256 248,256 376,104 330,220 380,220" fill="url(#lw-bolt)"/>
+    <polygon points="248,256 376,104 348,176 276,244" fill="#ffffff" fill-opacity="0.24"/>
+  </g>
+
+  <!-- Wordmark -->
+  <text x="108" y="57"
+        font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
+        font-size="44" font-weight="800" letter-spacing="-1.2"
+        fill="url(#lw-text)">VoltWatch</text>
+  <text x="110" y="79"
+        font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
+        font-size="13.5" font-weight="600" letter-spacing="1.6"
+        fill="#64748b">REAL-TIME POWER TELEMETRY</text>
+</svg>
+

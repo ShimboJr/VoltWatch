@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <defs>
+    <radialGradient id="vw-bg" cx="50%" cy="35%" r="70%">
+      <stop offset="0%" stop-color="#182848"/>
+      <stop offset="52%" stop-color="#0d1629"/>
+      <stop offset="100%" stop-color="#060a13"/>
+    </radialGradient>
+    <linearGradient id="vw-rim" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#60a5fa" stop-opacity="0.46"/>
+      <stop offset="50%" stop-color="#38bdf8" stop-opacity="0.12"/>
+      <stop offset="100%" stop-color="#22c55e" stop-opacity="0.38"/>
+    </linearGradient>
+    <linearGradient id="vw-ring" x1="15%" y1="85%" x2="85%" y2="15%">
+      <stop offset="0%" stop-color="#2563eb"/>
+      <stop offset="42%" stop-color="#0ea5e9"/>
+      <stop offset="78%" stop-color="#10b981"/>
+      <stop offset="100%" stop-color="#34d399"/>
+    </linearGradient>
+    <linearGradient id="vw-left" x1="20%" y1="15%" x2="65%" y2="88%">
+      <stop offset="0%" stop-color="#7dd3fc"/>
+      <stop offset="38%" stop-color="#3b82f6"/>
+      <stop offset="100%" stop-color="#1d4ed8"/>
+    </linearGradient>
+    <linearGradient id="vw-bolt" x1="76%" y1="14%" x2="38%" y2="88%">
+      <stop offset="0%" stop-color="#a7f3d0"/>
+      <stop offset="22%" stop-color="#4ade80"/>
+      <stop offset="65%" stop-color="#10b981"/>
+      <stop offset="100%" stop-color="#0284c7"/>
+    </linearGradient>
+    <radialGradient id="vw-halo" cx="50%" cy="48%" r="44%">
+      <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.22"/>
+      <stop offset="55%" stop-color="#10b981" stop-opacity="0.07"/>
+      <stop offset="100%" stop-color="#000000" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="vw-shadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="8" stdDeviation="12" flood-color="#020617" flood-opacity="0.72"/>
+    </filter>
+  </defs>
+
+  <rect x="16" y="16" width="480" height="480" rx="112" fill="url(#vw-bg)"/>
+  <rect x="18" y="18" width="476" height="476" rx="110" stroke="url(#vw-rim)" stroke-width="4"/>
+  <circle cx="256" cy="256" r="212" fill="url(#vw-halo)"/>
+
+  <circle cx="256" cy="256" r="168" stroke="#94a3b8" stroke-opacity="0.14" stroke-width="24"/>
+
+  <g stroke="#94a3b8" stroke-opacity="0.34" stroke-width="6" stroke-linecap="round">
+    <line x1="256" y1="48"  x2="256" y2="66"/>
+    <line x1="464" y1="256" x2="446" y2="256"/>
+    <line x1="256" y1="464" x2="256" y2="446"/>
+    <line x1="48"  y1="256" x2="66"  y2="256"/>
+  </g>
+
+  <path d="M 413.9 198.5 A 168 168 0 1 1 273.6 88.9"
+        stroke="url(#vw-ring)"
+        stroke-width="26"
+        stroke-linecap="round"/>
+
+  <circle cx="413.9" cy="198.5" r="15" fill="#4ade80" fill-opacity="0.34"/>
+  <circle cx="413.9" cy="198.5" r="7.5" fill="#ecfdf5"/>
+
+  <g filter="url(#vw-shadow)">
+    <polygon points="150,180 208,180 264,324 236,374" fill="url(#vw-left)"/>
+    <polygon points="150,180 180,180 248,348 236,374" fill="#ffffff" fill-opacity="0.16"/>
+    <polygon points="244,274 264,324 236,374 226,348" fill="#0f172a" fill-opacity="0.22"/>
+    <polygon points="236,374 294,256 248,256 376,104 330,220 380,220" fill="url(#vw-bolt)"/>
+    <polygon points="248,256 376,104 348,176 276,244" fill="#ffffff" fill-opacity="0.24"/>
+  </g>
+</svg>
+

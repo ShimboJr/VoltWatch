@@ -17,7 +17,7 @@
       "destination": "/app.html"
     },
     {
-      "source": "/((?!api/|app|sw\\.js|manifest\\.webmanifest|icons/|landing\\.html|landing\\.css|landing-hero\\.png).+)",
+      "source": "/((?!api/|app|sw\\.js|manifest\\.webmanifest|favicon\\.ico|icons/|landing\\.html|landing\\.css|landing-hero\\.png).+)",
       "destination": "/app.html"
     }
   ],
@@ -97,6 +97,15 @@
         {
           "key": "Cache-Control",
           "value": "no-cache"
+        }
+      ]
+    },
+    {
+      "source": "/favicon.ico",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=86400"
         }
       ]
     },

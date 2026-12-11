@@ -3,26 +3,22 @@
 <head>
   <meta charset="UTF-8" />
   <link rel="manifest" href="/manifest.webmanifest" />
-  <meta name="theme-color" content="#1e40af" media="(prefers-color-scheme: dark)" />
-  <meta name="theme-color" content="#1e40af" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#0d1629" media="(prefers-color-scheme: dark)" />
+  <meta name="theme-color" content="#0d1629" media="(prefers-color-scheme: light)" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="VoltWatch" />
-  <link rel="apple-touch-icon" href="/icons/icon-192.png" />
-  <link rel="apple-touch-icon" sizes="192x192" href="/icons/icon-192.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="color-scheme" content="dark light" />
-  <meta name="theme-color" content="#0d1117" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="mobile-web-app-capable" content="yes" />
 
   <title>VoltWatch</title>
   <meta name="description" content="Monitor your trading laptop's battery and MetaTrader 5 status from anywhere." />
 
   <!-- Favicon -->
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><text y='28' font-size='28'>⚡</text></svg>" />
+  <link rel="icon" type="image/svg+xml" href="/icons/favicon.svg" />
+  <link rel="icon" href="/favicon.ico" sizes="any" />
 
   <!-- CSS -->
   <link rel="stylesheet" href="css/tokens.css" />
@@ -65,7 +61,7 @@
 <!-- ── Auth loading screen (shown until boot() resolves) ─────── -->
 <div id="app-loader" aria-label="Loading VoltWatch" role="status">
   <div class="app-loader-inner">
-    <span aria-hidden="true" style="font-size:2.5rem">⚡</span>
+    <img src="/icons/favicon.svg" alt="" width="56" height="56" aria-hidden="true" style="border-radius:14px;box-shadow:0 6px 24px rgba(56,189,248,0.22)" />
     <div class="app-loader-spinner" aria-hidden="true"></div>
     <span style="font-size:0.85rem;color:var(--text-muted,#888);margin-top:8px">VoltWatch</span>
     <span id="app-loader-hint" style="display:none;font-size:0.75rem;color:var(--text-muted,#666);margin-top:4px;text-align:center;max-width:220px">
@@ -116,7 +112,10 @@
 
   <!-- ── Sidebar (≥ 992px) ─────────────────────────────────── -->
   <aside id="sidebar" role="navigation" aria-label="Main navigation">
-    <a class="sidebar-brand" href="/" aria-label="VoltWatch home">⚡ VoltWatch</a>
+    <a class="sidebar-brand" href="/" aria-label="VoltWatch home">
+      <img src="/icons/logo.svg" alt="" width="26" height="26" class="brand-logo" aria-hidden="true" />
+      <span class="brand-wordmark">VoltWatch</span>
+    </a>
     <nav>
       <a class="sidebar-nav-item" data-route="#/live" href="#/live">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
@@ -159,7 +158,10 @@
 
     <!-- ── Topbar ─────────────────────────────────────────── -->
     <header id="topbar" role="banner">
-      <a class="topbar-brand" href="/" aria-label="VoltWatch home">⚡ VoltWatch</a>
+      <a class="topbar-brand" href="/" aria-label="VoltWatch home">
+        <img src="/icons/logo.svg" alt="" width="24" height="24" class="brand-logo" aria-hidden="true" />
+        <span class="brand-wordmark">VoltWatch</span>
+      </a>
 
       <div class="device-switcher" id="device-switcher-wrap" style="display:none">
         <select id="device-select" aria-label="Switch device"></select>
@@ -198,7 +200,9 @@
       <!-- ══ Login Page ══════════════════════════════════════ -->
       <section id="page-login" class="page" aria-labelledby="login-heading">
         <div class="login-brand">
-          <span class="brand-icon" aria-hidden="true">⚡</span>
+          <span class="brand-icon" aria-hidden="true">
+            <img src="/icons/favicon.svg" alt="" width="72" height="72" class="login-brand-logo" />
+          </span>
           <h1 id="login-heading">VoltWatch</h1>
           <p>Battery monitor for your trading laptop</p>
         </div>
@@ -256,7 +260,9 @@
       <!-- ══ Register Page ════════════════════════════════════════ -->
       <section id="page-register" class="page" aria-labelledby="register-heading">
         <div class="login-brand">
-          <span class="brand-icon" aria-hidden="true">&#x26A1;</span>
+          <span class="brand-icon" aria-hidden="true">
+            <img src="/icons/favicon.svg" alt="" width="72" height="72" class="login-brand-logo" />
+          </span>
           <h1 id="register-heading">Create account</h1>
           <p>Start monitoring your battery for free</p>
         </div>

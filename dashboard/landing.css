@@ -148,8 +148,13 @@ img { max-width: 100%; display: block; }
 }
 
 .nav-brand {
+  display: inline-flex; align-items: center; gap: 9px;
   font-size: 1.2rem; font-weight: var(--fw-bold);
   color: var(--accent); letter-spacing: -0.4px; flex-shrink: 0;
+}
+.nav-brand-logo,
+.footer-brand-logo {
+  display: block; flex-shrink: 0;
 }
 
 .nav-links {
@@ -560,8 +565,9 @@ img { max-width: 100%; display: block; }
   margin-bottom: var(--space-8); flex-wrap: wrap;
 }
 .footer-logo {
+  display: inline-flex; align-items: center; gap: 9px;
   font-size: 1.2rem; font-weight: var(--fw-bold); color: var(--accent);
-  display: block; margin-bottom: var(--space-3);
+  margin-bottom: var(--space-3);
 }
 .footer-brand p { font-size: 0.85rem; color: var(--text-muted); max-width: 280px; line-height: 1.6; }
 .footer-links { display: flex; gap: var(--space-12); }

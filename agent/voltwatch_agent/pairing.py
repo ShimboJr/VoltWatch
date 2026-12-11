@@ -12,12 +12,26 @@ from __future__ import annotations
 
 import logging
 import socket
+import sys
 import threading
 import uuid
 from datetime import datetime, timezone
+from pathlib import Path
 from typing import Callable
 
 log = logging.getLogger(__name__)
+
+
+def _find_asset(filename: str) -> Path | None:
+    """Locate a bundled asset in frozen PyInstaller or dev source layout."""
+    candidates = []
+    if getattr(sys, "frozen", False) and hasattr(sys, "_MEIPASS"):
+        candidates.append(Path(sys._MEIPASS) / "assets" / filename)
+    candidates.append(Path(__file__).resolve().parent.parent / "assets" / filename)
+    for path in candidates:
+        if path.exists():
+            return path
+    return None
 
 
 def show_pairing_dialog(
@@ -39,14 +53,30 @@ def show_pairing_dialog(
     root = tk.Tk()
     root.title("VoltWatch — First Run Setup")
     root.resizable(False, False)
-    root.configure(bg="#1a1a2e")
+    root.configure(bg="#0d1526")
+
+    # Apply VoltWatch window icon if bundled
+    ico_path = _find_asset("icon.ico")
+    png_path = _find_asset("icon.png")
+    if ico_path and sys.platform == "win32":
+        try:
+            root.iconbitmap(str(ico_path))
+        except Exception:
+            pass
+    logo_photo = None
+    if png_path:
+        try:
+            logo_photo = tk.PhotoImage(file=str(png_path)).subsample(3, 3)
+            root.iconphoto(True, logo_photo)
+        except Exception:
+            logo_photo = None
 
     # ── Styles ──────────────────────────────────────────────────────────────
-    BG   = "#1a1a2e"
-    FG   = "#e0e0e0"
-    ACCENT = "#4fc3f7"
-    ENTRY_BG = "#16213e"
-    BTN_BG   = "#0f3460"
+    BG       = "#0d1526"
+    FG       = "#e6edf3"
+    ACCENT   = "#38bdf8"
+    ENTRY_BG = "#162138"
+    BTN_BG   = "#1e293b"
     FONT_HEAD = ("Segoe UI", 14, "bold")
     FONT_BODY = ("Segoe UI", 10)
 
@@ -55,8 +85,14 @@ def show_pairing_dialog(
     frame = tk.Frame(root, bg=BG, padx=30, pady=24)
     frame.pack(fill="both", expand=True)
 
-    tk.Label(frame, text="⚡ VoltWatch Setup", font=FONT_HEAD,
-             bg=BG, fg=ACCENT).grid(row=0, column=0, columnspan=2, pady=(0, 16))
+    header = tk.Frame(frame, bg=BG)
+    header.grid(row=0, column=0, columnspan=2, pady=(0, 16))
+    if logo_photo is not None:
+        logo_lbl = tk.Label(header, image=logo_photo, bg=BG)
+        logo_lbl.image = logo_photo  # keep reference alive
+        logo_lbl.pack(side="left", padx=(0, 10))
+    tk.Label(header, text="VoltWatch Setup", font=FONT_HEAD,
+             bg=BG, fg=ACCENT).pack(side="left")
 
     tk.Label(frame, text="Backend API URL:", bg=BG, fg=FG).grid(
         row=1, column=0, sticky="w", pady=4)
