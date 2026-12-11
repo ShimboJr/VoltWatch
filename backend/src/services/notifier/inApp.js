@@ -17,20 +17,26 @@ export const InAppNotifier = {
    * @param {object} device  Mongoose Device document (plain object)
    */
   async send(alert, device) {
-    broadcast('alert', {
-      alert: {
-        _id: alert._id,
-        deviceId: alert.deviceId,
-        type: alert.type,
-        severity: alert.severity,
-        message: alert.message,
-        state: alert.state,
-        createdAt: alert.createdAt,
-        level: alert.level ?? null,
-        cycleId: alert.cycleId ?? null,
+    const targetUserId = device?.userId || alert?.userId;
+    if (!targetUserId) return;
+    broadcast(
+      'alert',
+      {
+        alert: {
+          _id: alert._id,
+          deviceId: alert.deviceId,
+          type: alert.type,
+          severity: alert.severity,
+          message: alert.message,
+          state: alert.state,
+          createdAt: alert.createdAt,
+          level: alert.level ?? null,
+          cycleId: alert.cycleId ?? null,
+        },
+        device: { _id: device._id, name: device.name },
       },
-      device: { _id: device._id, name: device.name },
-    });
+      targetUserId,
+    );
   },
 };
 

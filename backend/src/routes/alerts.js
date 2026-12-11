@@ -43,8 +43,8 @@ router.post('/test', async (req, res, next) => {
       }
     }, 2 * 60_000);
 
-    // Broadcast over SSE
-    broadcast('alert', { alert });
+    // Broadcast over SSE (scoped to the requesting user)
+    broadcast('alert', { alert }, req.userId);
     res.status(201).json({ alert });
   } catch (err) {
     // Duplicate key (11000) can only happen if two requests race; treat as success-ish.
@@ -85,8 +85,8 @@ router.post('/:id/ack', async (req, res, next) => {
       return res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Alert not found' } });
     }
 
-    const alert = await Alert.findByIdAndUpdate(
-      id,
+    const alert = await Alert.findOneAndUpdate(
+      { _id: id, userId: req.userId },
       { $set: { state: 'acknowledged', acknowledgedAt: new Date() } },
       { new: true },
     );
@@ -95,7 +95,7 @@ router.post('/:id/ack', async (req, res, next) => {
       return res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Alert not found' } });
     }
 
-    broadcast('alert', { alert });
+    broadcast('alert', { alert }, req.userId);
     res.json({ alert });
   } catch (err) {
     next(err);
@@ -114,13 +114,17 @@ router.post(
       }
 
       const snoozedUntil = new Date(Date.now() + req.body.minutes * 60_000);
-      const alert = await Alert.findByIdAndUpdate(id, { $set: { snoozedUntil } }, { new: true });
+      const alert = await Alert.findOneAndUpdate(
+        { _id: id, userId: req.userId },
+        { $set: { snoozedUntil } },
+        { new: true },
+      );
 
       if (!alert) {
         return res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Alert not found' } });
       }
 
-      broadcast('alert', { alert });
+      broadcast('alert', { alert }, req.userId);
       res.json({ alert });
     } catch (err) {
       next(err);
@@ -142,7 +146,7 @@ router.delete('/:id', async (req, res, next) => {
       return res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Alert not found' } });
     }
 
-    broadcast('alert-deleted', { alertId: id });
+    broadcast('alert-deleted', { alertId: id }, req.userId);
     res.status(204).end();
   } catch (err) {
     next(err);

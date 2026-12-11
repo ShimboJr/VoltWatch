@@ -13,33 +13,29 @@ import { DEFAULT_SETTINGS } from '../models/User.js';
 import { registry as notifierRegistry } from './notifier/index.js';
 import { logger } from '../middleware/logger.js';
 
-async function getSettings() {
-  const user = await User.findOne({}).lean();
+async function getSettings(userId) {
+  if (!userId) return { ...DEFAULT_SETTINGS };
+  const user = await User.findById(userId).lean();
   return user ? { ...DEFAULT_SETTINGS, ...user.settings } : { ...DEFAULT_SETTINGS };
 }
 
 export async function runCriticalRepeat() {
-  const settings = await getSettings();
   const now = new Date();
-  const repeatWindowMs = (settings.criticalRepeatMin ?? 5) * 60_000;
-  const repeatCutoff = new Date(now.getTime() - repeatWindowMs);
 
-  // Find active critical battery alerts that have not been repeated recently
-  // and are not currently snoozed or acknowledged
+  // Find active critical battery alerts that are not currently snoozed or acknowledged
   const alerts = await Alert.find({
     type: 'CRITICAL_BATTERY',
     state: 'active',
     acknowledgedAt: null,
-    $and: [
-      { $or: [{ lastRepeatAt: null }, { lastRepeatAt: { $lt: repeatCutoff } }] },
-      { $or: [{ snoozedUntil: null }, { snoozedUntil: { $lt: now } }] },
-    ],
+    $or: [{ snoozedUntil: null }, { snoozedUntil: { $lt: now } }],
   }).lean();
 
   for (const alert of alerts) {
     const device = await Device.findById(alert.deviceId).lean();
     if (!device?.lastReading) continue;
 
+    // Load this device owner's settings (not an arbitrary user)
+    const settings = await getSettings(device.userId);
     const { percent, acConnected } = device.lastReading;
 
     // If condition no longer holds, resolve the alert
@@ -47,6 +43,15 @@ export async function runCriticalRepeat() {
       await Alert.findByIdAndUpdate(alert._id, {
         $set: { state: 'resolved', resolvedAt: now },
       });
+      continue;
+    }
+
+    // 0 disables repeat notifications for this user
+    const repeatMin = settings.criticalRepeatMin ?? 5;
+    if (repeatMin <= 0) continue;
+
+    const repeatCutoff = new Date(now.getTime() - repeatMin * 60_000);
+    if (alert.lastRepeatAt && new Date(alert.lastRepeatAt) >= repeatCutoff) {
       continue;
     }
 

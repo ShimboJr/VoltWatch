@@ -7,14 +7,23 @@
  * Run with:  npm test -- webPushNotifier
  */
 
+import { jest } from '@jest/globals';
 import mongoose from 'mongoose';
 import { MongoMemoryServer } from 'mongodb-memory-server';
+import webpush from 'web-push';
 
 // ── buildPayload import ───────────────────────────────────────────────────────
 
 // The module uses web-push internally but buildPayload() is pure — no network
-import { buildPayload, cleanupDeadSubscriptions } from '../src/services/notifier/webPush.js';
+import {
+  buildPayload,
+  cleanupDeadSubscriptions,
+  initVapid,
+  WebPushNotifier,
+} from '../src/services/notifier/webPush.js';
 import { PushSubscription }  from '../src/models/PushSubscription.js';
+import { User, DEFAULT_SETTINGS } from '../src/models/User.js';
+import config from '../src/config/index.js';
 
 // ── Test setup ────────────────────────────────────────────────────────────────
 
@@ -32,6 +41,8 @@ afterAll(async () => {
 
 afterEach(async () => {
   await PushSubscription.deleteMany({});
+  await User.deleteMany({});
+  jest.restoreAllMocks();
 });
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -207,6 +218,116 @@ describe('buildPayload()', () => {
     const result = buildPayload(alert, makeDevice(), makeSettings());
 
     expect(result.options.topic).toBe(`alert-${alert._id}`);
+  });
+
+  test('uses alert.severity when alert.level is a numeric battery threshold', () => {
+    const result = buildPayload(
+      {
+        _id:      new mongoose.Types.ObjectId(),
+        type:     'CRITICAL_BATTERY',
+        severity: 'critical',
+        level:    15,
+        message:  'Battery at 15%',
+      },
+      makeDevice(),
+      makeSettings(),
+    );
+
+    expect(result).not.toBeNull();
+    expect(result.options.urgency).toBe('high');
+    expect(result.options.TTL).toBe(3600);
+    const data = JSON.parse(result.payload);
+    expect(data.title).toMatch(/CRITICAL/);
+    expect(data.data.severity).toBe('critical');
+    expect(data.vibrate).toHaveLength(5);
+  });
+});
+
+// ── WebPushNotifier.send() multi-user isolation ───────────────────────────────
+
+describe('WebPushNotifier.send() — multi-user isolation', () => {
+  let sendSpy;
+
+  beforeEach(() => {
+    jest.spyOn(webpush, 'setVapidDetails').mockImplementation(() => {});
+    sendSpy = jest.spyOn(webpush, 'sendNotification').mockResolvedValue({});
+    config.vapidPublicKey  = 'test-public-key';
+    config.vapidPrivateKey = 'test-private-key';
+    initVapid();
+  });
+
+  test('sends push ONLY to the device owner subscriptions, never to another user', async () => {
+    const userA = await User.create({
+      email: 'alice@example.com',
+      passwordHash: 'hashA',
+      emailVerified: true,
+      settings: { ...DEFAULT_SETTINGS },
+    });
+    const userB = await User.create({
+      email: 'bob@example.com',
+      passwordHash: 'hashB',
+      emailVerified: true,
+      settings: { ...DEFAULT_SETTINGS },
+    });
+
+    await PushSubscription.insertMany([
+      {
+        userId: userA._id,
+        endpoint: 'https://push.example.com/alice-phone',
+        keys: { p256dh: 'alice-p256dh', auth: 'alice-auth' },
+        dead: false,
+      },
+      {
+        userId: userB._id,
+        endpoint: 'https://push.example.com/bob-phone',
+        keys: { p256dh: 'bob-p256dh', auth: 'bob-auth' },
+        dead: false,
+      },
+    ]);
+
+    const bobDevice = makeDevice({ name: 'My MacOS Laptop', userId: userB._id });
+    const bobAlert  = {
+      _id:      new mongoose.Types.ObjectId(),
+      deviceId: bobDevice._id,
+      userId:   userB._id,
+      type:     'AC_DISCONNECTED',
+      severity: 'warning',
+      message:  'Your laptop is now running on battery.',
+    };
+
+    await WebPushNotifier.send(bobAlert, bobDevice);
+
+    expect(sendSpy).toHaveBeenCalledTimes(1);
+    expect(sendSpy.mock.calls[0][0].endpoint).toBe('https://push.example.com/bob-phone');
+  });
+
+  test('does NOT fall back to another user when userId is missing', async () => {
+    const userA = await User.create({
+      email: 'alice@example.com',
+      passwordHash: 'hashA',
+      emailVerified: true,
+      settings: { ...DEFAULT_SETTINGS },
+    });
+
+    await PushSubscription.create({
+      userId: userA._id,
+      endpoint: 'https://push.example.com/alice-phone',
+      keys: { p256dh: 'alice-p256dh', auth: 'alice-auth' },
+      dead: false,
+    });
+
+    const orphanDevice = { _id: new mongoose.Types.ObjectId(), name: 'Orphan', alertsPaused: false };
+    const orphanAlert  = {
+      _id:      new mongoose.Types.ObjectId(),
+      deviceId: orphanDevice._id,
+      type:     'AC_DISCONNECTED',
+      severity: 'warning',
+      message:  'Orphan alert',
+    };
+
+    await WebPushNotifier.send(orphanAlert, orphanDevice);
+
+    expect(sendSpy).not.toHaveBeenCalled();
   });
 });
 

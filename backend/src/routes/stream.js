@@ -9,19 +9,19 @@ const router = Router();
 
 // ─── Event buffer (in-memory, last 200 events for Last-Event-ID replay) ──────
 const BUFFER_SIZE = 200;
-/** @type {{ id: number, event: string, data: object }[]} */
+/** @type {{ id: number, event: string, data: object, userId: string }[]} */
 const eventBuffer = [];
 let lastEventId = 0;
 
-function addToBuffer(event, data) {
+function addToBuffer(event, data, userId) {
   const id = ++lastEventId;
-  eventBuffer.push({ id, event, data });
+  eventBuffer.push({ id, event, data, userId: String(userId) });
   if (eventBuffer.length > BUFFER_SIZE) eventBuffer.shift();
   return id;
 }
 
 // ─── Active SSE clients ───────────────────────────────────────────────────────
-/** @type {Set<import('http').ServerResponse>} */
+/** @type {Set<{ res: import('http').ServerResponse, userId: string }>} */
 const clients = new Set();
 
 /**
@@ -34,26 +34,29 @@ function writeFrame(res, id, event, data) {
 // ─── Public broadcast API ─────────────────────────────────────────────────────
 
 /**
- * Broadcast an SSE event to all connected dashboard clients.
- * Buffers the event for Late-Event-ID replay.
+ * Broadcast an SSE event ONLY to connected dashboard clients belonging to `userId`.
+ * Buffers the event for Last-Event-ID replay (also scoped by `userId`).
  *
- * @param {'status'|'alert'|'event'} event
+ * @param {'status'|'alert'|'event'|'alert-deleted'} event
  * @param {object} data
+ * @param {string|import('mongoose').Types.ObjectId} userId
  */
-export function broadcast(event, data) {
-  const id = addToBuffer(event, data);
-  for (const res of clients) {
+export function broadcast(event, data, userId) {
+  if (!userId) return;
+  const targetUid = String(userId);
+  const id = addToBuffer(event, data, targetUid);
+  for (const client of clients) {
+    if (client.userId !== targetUid) continue;
     try {
-      writeFrame(res, id, event, data);
+      writeFrame(client.res, id, event, data);
     } catch {
-      clients.delete(res);
+      clients.delete(client);
     }
   }
 }
 
 /**
- * Broadcast a `status` update for a device.
- * Fetches the current status and pushes it to all clients.
+ * Broadcast a `status` update for a device to its owner's connected clients.
  *
  * @param {string|import('mongoose').Types.ObjectId} deviceId
  * @param {object} settings  Owner settings (pass to avoid re-fetching)
@@ -61,10 +64,10 @@ export function broadcast(event, data) {
 export async function broadcastStatus(deviceId, settings) {
   try {
     const device = await Device.findById(deviceId).lean();
-    if (!device) return;
+    if (!device?.userId) return;
     const s = settings ?? (() => DEFAULT_SETTINGS)();
     const status = await deriveStatus(device, s, { predictions: false });
-    broadcast('status', { deviceId: deviceId.toString(), ...status });
+    broadcast('status', { deviceId: deviceId.toString(), ...status }, device.userId);
   } catch {
     /* Non-fatal */
   }
@@ -85,16 +88,19 @@ router.get('/', requireAuth, (req, res) => {
   res.setHeader('X-Content-Type-Options', 'nosniff'); // Belt-and-suspenders
   res.flushHeaders();
 
-  // ── Replay missed events since Last-Event-ID ──────────────────────────────
+  const clientUserId = String(req.userId);
+
+  // ── Replay missed events since Last-Event-ID (scoped to this user) ────────
   const lastIdHeader = parseInt(req.headers['last-event-id'] || '0', 10);
   if (lastIdHeader > 0) {
-    const missed = eventBuffer.filter((e) => e.id > lastIdHeader);
+    const missed = eventBuffer.filter((e) => e.id > lastIdHeader && e.userId === clientUserId);
     for (const ev of missed) {
       writeFrame(res, ev.id, ev.event, ev.data);
     }
   }
 
-  clients.add(res);
+  const client = { res, userId: clientUserId };
+  clients.add(client);
 
   // Keep-alive ping every 25 s (prevents proxy/load-balancer timeouts)
   const pingInterval = setInterval(() => {
@@ -102,13 +108,13 @@ router.get('/', requireAuth, (req, res) => {
       res.write(': ping\n\n');
     } catch {
       clearInterval(pingInterval);
-      clients.delete(res);
+      clients.delete(client);
     }
   }, 25_000);
 
   req.on('close', () => {
     clearInterval(pingInterval);
-    clients.delete(res);
+    clients.delete(client);
   });
 });
 

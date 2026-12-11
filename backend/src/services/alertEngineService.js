@@ -17,7 +17,8 @@ import { logger } from '../middleware/logger.js';
 
 /** @returns {Promise<object>} merged settings */
 async function getSettings(userId) {
-  const user = userId ? await User.findById(userId).lean() : await User.findOne({}).lean();
+  if (!userId) return { ...DEFAULT_SETTINGS };
+  const user = await User.findById(userId).lean();
   return user ? { ...DEFAULT_SETTINGS, ...user.settings } : { ...DEFAULT_SETTINGS };
 }
 

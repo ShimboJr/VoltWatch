@@ -63,8 +63,26 @@ function _vibrate(level) {
 
 function _inQuietHours(settings = {}) {
   if (!settings.quietHours?.enabled) return false;
-  const now   = new Date();
-  const hhmm  = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+  const now = new Date();
+  let hhmm;
+  if (settings.timeZone) {
+    try {
+      const fmt = new Intl.DateTimeFormat('en-US', {
+        timeZone: settings.timeZone,
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: false,
+      });
+      const parts = fmt.formatToParts(now);
+      const h = parts.find(p => p.type === 'hour')?.value ?? '00';
+      const m = parts.find(p => p.type === 'minute')?.value ?? '00';
+      hhmm = `${h === '24' ? '00' : h}:${m}`;
+    } catch {
+      hhmm = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+    }
+  } else {
+    hhmm = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+  }
   // The DB schema stores quietHours.from / quietHours.to (not start/end)
   const start = settings.quietHours.from || '22:00';
   const end   = settings.quietHours.to   || '07:00';
@@ -87,8 +105,11 @@ function _inQuietHours(settings = {}) {
  * @returns {{ payload: string, options: object } | null}  null = skip
  */
 export function buildPayload(alert, device, settings = {}) {
-  const level     = alert.level || 'info';
-  const alertType = alert.type  || '';
+  // Alert documents store severity ('info'|'warning'|'high'|'critical') while
+  // alert.level is a numeric battery threshold (e.g. 15, 30, 50). Support string
+  // alert.level as a fallback for test payloads.
+  const level     = alert.severity || (typeof alert.level === 'string' ? alert.level : 'info');
+  const alertType = alert.type || '';
   const isCrit    = level === 'critical' || alertType === 'HEARTBEAT_LOST';
 
   // Skip for quiet hours unless critical
@@ -98,7 +119,7 @@ export function buildPayload(alert, device, settings = {}) {
   if (!isCrit && device.alertsPaused) return null;
 
   const urgency = _urgency(level, alertType);
-  const icon    = level === 'critical' ? '🔴' : level === 'high' ? '🟠' : 'ℹ️';
+  const icon    = level === 'critical' ? '🔴' : level === 'high' ? '🟠' : level === 'warning' ? '⚠️' : 'ℹ️';
 
   const title = isCrit
     ? `⚡ CRITICAL — ${device.name || 'Device'}`
@@ -152,13 +173,18 @@ async function _sendToSubscription(sub, payload, options) {
 async function send(alert, device) {
   if (!_vapidReady) return;
 
-  // VoltWatch is a single-owner app. Settings live on the User document.
-  // Device has no userId field — fetch the single owner directly.
-  const { User }        = await import('../../models/User.js');
-  const { DEFAULT_SETTINGS } = await import('../../models/User.js');
-  const owner   = await User.findOne({}).lean();
+  // Resolve the owner of this device/alert — NEVER fall back to User.findOne({})
+  // or notifications will leak to another user's account.
+  const targetUserId = device?.userId || alert?.userId;
+  if (!targetUserId) {
+    logger.warn({ alertId: alert?._id, deviceId: device?._id }, 'WebPush: missing userId on device/alert — skipping push');
+    return;
+  }
+
+  const { User, DEFAULT_SETTINGS } = await import('../../models/User.js');
+  const owner = await User.findById(targetUserId).lean();
   if (!owner) {
-    logger.warn('WebPush: no owner user found — skipping push');
+    logger.warn({ targetUserId, alertId: alert?._id }, 'WebPush: device owner not found — skipping push');
     return;
   }
   const settings = { ...DEFAULT_SETTINGS, ...(owner.settings || {}) };
@@ -168,11 +194,11 @@ async function send(alert, device) {
 
   const { payload, options } = built;
 
-  // Find all live subscriptions — query by the owner user's _id
+  // Find only live subscriptions belonging to this device's owner
   const subs = await PushSubscription.find({ userId: owner._id, dead: false }).lean();
 
   if (!subs.length) {
-    logger.debug({ deviceId: device._id }, 'WebPush: no subscriptions');
+    logger.debug({ deviceId: device._id, userId: owner._id }, 'WebPush: no subscriptions');
     return;
   }
 
@@ -182,7 +208,7 @@ async function send(alert, device) {
 
   const ok   = results.filter(r => r.value?.ok).length;
   const fail = results.length - ok;
-  logger.info({ alertId: alert._id, ok, fail }, 'WebPush: sent');
+  logger.info({ alertId: alert._id, userId: owner._id, ok, fail }, 'WebPush: sent');
 }
 
 export const WebPushNotifier = { name: 'WebPushNotifier', send };

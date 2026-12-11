@@ -19,11 +19,13 @@ import { MSG } from './alertEngine.js';
 import { logger } from '../middleware/logger.js';
 
 async function getSettings(userId) {
-  const user = userId
-    ? await User.findById(userId).lean()
-    : await User.findOne({}).lean();
+  if (!userId) return { ...DEFAULT_SETTINGS };
+  const user = await User.findById(userId).lean();
   return user ? { ...DEFAULT_SETTINGS, ...user.settings } : { ...DEFAULT_SETTINGS };
 }
+
+// Minimum configurable offlineAfterSec (matches routes/settings.js Zod schema)
+const MIN_OFFLINE_AFTER_SEC = 60;
 
 /**
  * Single pass of the offline check. Safe to call concurrently from multiple
@@ -31,9 +33,9 @@ async function getSettings(userId) {
  */
 export async function runOfflineCheck() {
   const now = new Date();
-  // Use default offlineAfterSec for the broad DB query — each device's actual
-  // threshold is checked per-device inside the loop using the owner's settings.
-  const cutoff = new Date(now.getTime() - DEFAULT_SETTINGS.offlineAfterSec * 1000);
+  // Broad DB query using the minimum allowed offlineAfterSec; each device's
+  // actual threshold is checked per-device below using its owner's settings.
+  const cutoff = new Date(now.getTime() - MIN_OFFLINE_AFTER_SEC * 1000);
 
   // Devices offline and not in a planned stop window
   const devices = await Device.find({
@@ -62,6 +64,7 @@ export async function runOfflineCheck() {
     try {
       alert = await Alert.create({
         deviceId: device._id,
+        userId: device.userId,
         type: 'HEARTBEAT_LOST',
         severity: 'critical',
         message: MSG.heartbeatLost(offlineMinutes),
