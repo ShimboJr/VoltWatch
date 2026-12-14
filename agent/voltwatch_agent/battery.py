@@ -10,9 +10,11 @@ Pure-function interface so tests run on any platform without psutil or Windows.
 from __future__ import annotations
 
 import logging
+import re
 import subprocess
 import sys
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Callable
 
 log = logging.getLogger(__name__)
@@ -110,6 +112,63 @@ def parse_powershell_output(stdout: str) -> BatteryState | None:
     )
 
 
+def parse_pmset_output(stdout: str) -> BatteryState | None:
+    """
+    Parse macOS ``pmset -g batt`` output.
+
+    Example:
+        Now drawing from 'AC Power'
+         -InternalBattery-0 (id=...)    82%; charging; 0:45 remaining present: true
+    """
+    ac_connected = "AC Power" in stdout
+    pct_match = re.search(r"(\d+(?:\.\d+)?)%", stdout)
+    if not pct_match:
+        return None
+    percent = float(pct_match.group(1))
+    lower = stdout.lower()
+    charging = ac_connected and ("charging;" in lower) and ("not charging" not in lower) and ("discharging" not in lower)
+
+    secs_left: int | None = None
+    if not ac_connected:
+        time_match = re.search(r"(\d+):(\d+)\s+remaining", lower)
+        if time_match:
+            hrs, mins = int(time_match.group(1)), int(time_match.group(2))
+            secs = hrs * 3600 + mins * 60
+            if 0 < secs < 86_400 * 7:
+                secs_left = secs
+
+    return BatteryState(
+        percent=round(percent, 1),
+        ac_connected=ac_connected,
+        charging=charging,
+        secs_left=secs_left,
+    )
+
+
+def parse_linux_sysfs(capacity_str: str, status_str: str, ac_online_str: str | None = None) -> BatteryState | None:
+    """
+    Parse Linux ``/sys/class/power_supply/BAT*/`` values.
+    """
+    try:
+        percent = float(capacity_str.strip())
+    except (ValueError, TypeError):
+        return None
+
+    status = status_str.strip().lower()
+    if ac_online_str is not None and ac_online_str.strip() in ("0", "1"):
+        ac_connected = ac_online_str.strip() == "1"
+    else:
+        ac_connected = status in ("charging", "full", "not charging")
+
+    charging = status == "charging"
+    return BatteryState(
+        percent=round(max(0.0, min(100.0, percent)), 1),
+        ac_connected=ac_connected,
+        charging=charging,
+        secs_left=None,
+    )
+
+
 # ── Platform readers ───────────────────────────────────────────────────────────
 
 def _read_via_psutil() -> BatteryState | None:
@@ -152,21 +211,59 @@ def _read_via_powershell() -> BatteryState | None:
         return None
 
 
+def _read_via_pmset() -> BatteryState | None:
+    try:
+        result = subprocess.run(  # noqa: S603, S607
+            ["pmset", "-g", "batt"],
+            capture_output=True,
+            text=True,
+            timeout=8,
+        )
+        if result.returncode != 0:
+            return None
+        return parse_pmset_output(result.stdout)
+    except Exception as exc:
+        log.debug("pmset battery fallback failed: %s", exc)
+        return None
+
+
+def _read_via_linux_sysfs() -> BatteryState | None:
+    try:
+        base = Path("/sys/class/power_supply")
+        if not base.exists():
+            return None
+        bat_dir = next((p for p in sorted(base.iterdir()) if p.name.startswith("BAT")), None)
+        if not bat_dir:
+            return None
+        cap = (bat_dir / "capacity").read_text(encoding="utf-8")
+        status = (bat_dir / "status").read_text(encoding="utf-8")
+        ac_online: str | None = None
+        for ac_name in ("AC", "AC0", "ACAD", "ADP0", "ADP1"):
+            ac_path = base / ac_name / "online"
+            if ac_path.exists():
+                ac_online = ac_path.read_text(encoding="utf-8")
+                break
+        return parse_linux_sysfs(cap, status, ac_online)
+    except Exception as exc:
+        log.debug("Linux sysfs battery fallback failed: %s", exc)
+        return None
+
+
 # ── Public API ─────────────────────────────────────────────────────────────────
 
 def get_battery_state(
     psutil_reader: Callable[[], BatteryState | None] = _read_via_psutil,
     ps_reader: Callable[[], BatteryState | None] = _read_via_powershell,
+    pmset_reader: Callable[[], BatteryState | None] = _read_via_pmset,
+    linux_reader: Callable[[], BatteryState | None] = _read_via_linux_sysfs,
 ) -> BatteryState | None:
     """
     Read current battery state.
 
-    Tries psutil first, falls back to PowerShell on Windows.
-    Returns None if no battery is present or both methods fail.
-
-    Args:
-        psutil_reader: Injectable for testing.
-        ps_reader:     Injectable for testing.
+    Tries psutil first, then falls back to the native platform reader:
+      - Windows: PowerShell Win32_Battery
+      - macOS:   pmset -g batt
+      - Linux:   /sys/class/power_supply/BAT*
     """
     state = psutil_reader()
     if state is not None:
@@ -174,6 +271,10 @@ def get_battery_state(
 
     if sys.platform == "win32":
         state = ps_reader()
+    elif sys.platform == "darwin":
+        state = pmset_reader()
+    elif sys.platform.startswith("linux"):
+        state = linux_reader()
 
     return state
 

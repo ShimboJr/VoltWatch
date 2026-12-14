@@ -13,7 +13,7 @@ import { notify }  from './notify.js';
 import { sound }   from './sound.js';
 import { initLoginPage }   from './pages/login.js';
 import { initRegisterPage } from './pages/register.js';
-import { initLivePage }    from './pages/live.js';
+import { initLivePage, destroyLivePage } from './pages/live.js';
 import { initHistoryPage, destroyHistoryPage } from './pages/history.js';
 import { initTimelinePage, destroyTimelinePage } from './pages/timeline.js';
 import { initInsightsPage } from './pages/insights.js';
@@ -67,8 +67,10 @@ router.beforeEach((hash) => {
     router.go('#/login');
     return false;
   }
-  // Stop the history auto-refresh timer when leaving the history page
+  // Clean up page-scoped timers when navigating away
+  if (!hash.startsWith('#/live'))    destroyLivePage();
   if (!hash.startsWith('#/history')) destroyHistoryPage();
+  if (!hash.startsWith('#/devices')) destroyDevicesPage();
   return true;
 });
 
@@ -149,10 +151,12 @@ window.switchDevice = (id) => {
 
 function _updateDeviceSwitcher(list, activeId) {
   const sel = document.getElementById('device-select');
+  const wrap = document.getElementById('device-switcher-wrap');
   if (!sel) return;
   sel.innerHTML = list.map(d =>
     `<option value="${d._id}" ${d._id === activeId ? 'selected' : ''}>${d.name || d._id}</option>`
   ).join('');
+  if (wrap) wrap.style.display = list.length > 1 ? '' : 'none';
 }
 
 // ─── Post-auth data loader ───────────────────────────────────
@@ -192,6 +196,7 @@ async function _afterLogin(userObj) {
       store.set('settings', { ...s, _loadedFromServer: true });
       applyTheme(s.theme, true);
       sound.setVolume(s.alarmVolume ?? 0.8);
+      if (s.alarmSound) sound.setTone(s.alarmSound);
     } catch { /* ignore */ }
   }
 
@@ -314,6 +319,7 @@ async function boot() {
       // Persist to localStorage so the NEXT cold load is correct.
       applyTheme(s.theme, true);
       sound.setVolume(s.alarmVolume ?? 0.8);
+      if (s.alarmSound) sound.setTone(s.alarmSound);
       // Mark as loaded so _afterLogin skips the redundant fetch.
       store.set('settings', { ...s, _loadedFromServer: true });
     } catch { /* non-fatal — localStorage theme already applied */ }

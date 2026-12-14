@@ -10,6 +10,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   intervalSec: 45,
   mt5Alert: true,
   mt5DebounceSec: 120,
+  watchedProcesses: ['terminal64.exe', 'terminal.exe'],
   quietHours: { enabled: false, from: '23:00', to: '06:00' },
   alarmSound: 'siren',
   alarmVolume: 0.8,
@@ -17,6 +18,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   theme: 'dark',
   timeZone: 'Africa/Lagos',
   retentionDays: 30,
+  weeklyDigestEnabled: false,
   configVersion: 1,
 });
 
@@ -45,6 +47,8 @@ const userSchema = new mongoose.Schema({
   failedLogins: { type: Number, default: 0 },
   /** Non-null while account is locked due to too many failures. */
   lockedUntil: { type: Date, default: null },
+  /** Timestamp of the most recent weekly digest email sent to this user. */
+  lastWeeklyDigestAt: { type: Date, default: null },
   createdAt: { type: Date, default: Date.now },
 });
 

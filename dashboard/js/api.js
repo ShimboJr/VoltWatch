@@ -140,12 +140,13 @@ export const alerts = {
 // ── Devices ───────────────────────────────────────────────────
 
 export const devices = {
-  list:        ()      => api.get('/devices'),
-  get:         (id)    => api.get(`/devices/${id}`),
-  create:      (body)  => api.post('/devices', body),
-  update:      (id, b) => api.patch(`/devices/${id}`, b),
-  rotateToken: (id)    => api.post(`/devices/${id}/rotate-token`, {}),
-  delete:      (id)    => api.delete(`/devices/${id}`),
+  list:           ()            => api.get('/devices'),
+  get:            (id)          => api.get(`/devices/${id}`),
+  create:         (body)        => api.post('/devices', body),
+  update:         (id, b)       => api.patch(`/devices/${id}`, b),
+  setMaintenance: (id, minutes) => api.post(`/devices/${id}/maintenance`, { minutes }),
+  rotateToken:    (id)          => api.post(`/devices/${id}/rotate-token`, {}),
+  delete:         (id)          => api.delete(`/devices/${id}`),
 };
 
 // ── Settings ──────────────────────────────────────────────────
@@ -235,6 +236,7 @@ export const settings = {
   // Backend only has PUT /settings (no PATCH). Translate field names on the way out.
   save:          (body) => api.put('/settings', _mapSettingsToBackend(body)),
   update:        (body) => api.put('/settings', _mapSettingsToBackend(body)), // alias
+  sendDigestNow: ()     => api.post('/settings/digest/send-now', {}),
   deleteHistory: ()     => api.delete('/settings/history'),
 };
 

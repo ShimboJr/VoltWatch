@@ -1,25 +1,19 @@
 /**
- * sound.js — Web Audio API alarm system.
+ * sound.js — Web Audio API alarm system with selectable tones.
  *
  * Mobile browsers block audio until a user gesture. We require the user to
- * "arm" the alarm with one tap before any sound plays. The arm-prompt
- * is shown persistently until done.
+ * "arm" the alarm with one tap before any sound plays.
  *
- * API:
- *   sound.arm()        — call from a user tap to unlock audio context
- *   sound.disarm()     — manually silence and disarm (stops any running alarm)
- *   sound.isArmed()    — true after arm(), false after disarm()
- *   sound.playAlarm()  — loop a critical alarm (if armed)
- *   sound.stopAlarm()  — stop looping alarm
- *   sound.playChime()  — soft single chime for non-critical alerts
- *   sound.setVolume(v) — 0.0 – 1.0
+ * Supported tones: 'siren' | 'pulse' | 'beep' | 'chime'
  */
 
 let _ctx = null;
 let _armed = false;
 let _volume = 0.8;
-let _alarmNode = null;
+let _tone = 'siren';
 let _alarmInterval = null;
+
+const VALID_TONES = new Set(['siren', 'pulse', 'beep', 'chime']);
 
 function _getCtx() {
   if (!_ctx) _ctx = new (window.AudioContext || window.webkitAudioContext)();
@@ -32,34 +26,64 @@ function _resume() {
   return Promise.resolve();
 }
 
-/** Play a synthesised tone burst (alarm or chime) */
-function _playTone(frequency, duration, type = 'sine', gain = 1.0) {
+/** Play a synthesised tone burst */
+function _playTone(frequency, duration, type = 'sine', gain = 1.0, endFreq = null) {
   const ctx = _getCtx();
+  const now = ctx.currentTime;
   const g = ctx.createGain();
-  g.gain.setValueAtTime(0, ctx.currentTime);
-  g.gain.linearRampToValueAtTime(_volume * gain, ctx.currentTime + 0.01);
-  g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
+  g.gain.setValueAtTime(0.0001, now);
+  g.gain.linearRampToValueAtTime(Math.max(0.001, _volume * gain), now + 0.015);
+  g.gain.exponentialRampToValueAtTime(0.001, now + duration);
   g.connect(ctx.destination);
 
   const osc = ctx.createOscillator();
   osc.type = type;
-  osc.frequency.setValueAtTime(frequency, ctx.currentTime);
+  osc.frequency.setValueAtTime(frequency, now);
+  if (endFreq != null) {
+    osc.frequency.linearRampToValueAtTime(endFreq, now + duration);
+  }
   osc.connect(g);
-  osc.start(ctx.currentTime);
-  osc.stop(ctx.currentTime + duration);
+  osc.start(now);
+  osc.stop(now + duration);
 }
 
-/** Synthesise a 3-pulse alarm burst */
-function _alarmBurst() {
-  _playTone(880, 0.15, 'square', 0.6);
-  setTimeout(() => _playTone(1100, 0.15, 'square', 0.7), 180);
-  setTimeout(() => _playTone(880,  0.2,  'square', 0.5), 360);
+/** Tone patterns */
+function _playPattern(tone = _tone) {
+  switch (tone) {
+    case 'pulse':
+      // Crisp radar triple-pulse
+      _playTone(980, 0.12, 'triangle', 0.75);
+      setTimeout(() => _playTone(980, 0.12, 'triangle', 0.75), 160);
+      setTimeout(() => _playTone(1320, 0.24, 'triangle', 0.85), 320);
+      break;
+
+    case 'beep':
+      // Urgent high-contrast alarm beeps
+      _playTone(1046, 0.14, 'square', 0.55);
+      setTimeout(() => _playTone(1318, 0.14, 'square', 0.65), 180);
+      setTimeout(() => _playTone(1046, 0.18, 'square', 0.55), 360);
+      break;
+
+    case 'chime':
+      // Gentle yet clear 3-note harmonic chime
+      _playTone(587.3, 0.25, 'sine', 0.55);
+      setTimeout(() => _playTone(880, 0.28, 'sine', 0.60), 180);
+      setTimeout(() => _playTone(1174.6, 0.38, 'sine', 0.50), 360);
+      break;
+
+    case 'siren':
+    default:
+      // Sweeping dual-pitch emergency siren
+      _playTone(680, 0.42, 'sawtooth', 0.50, 1180);
+      setTimeout(() => _playTone(1180, 0.42, 'sawtooth', 0.50, 680), 430);
+      break;
+  }
 }
 
-/** Soft chime: two-note ascending */
+/** Soft chime for non-critical notifications */
 function _softChime() {
-  _playTone(660, 0.25, 'sine', 0.4);
-  setTimeout(() => _playTone(880, 0.3, 'sine', 0.3), 150);
+  _playTone(660, 0.22, 'sine', 0.38);
+  setTimeout(() => _playTone(880, 0.28, 'sine', 0.30), 140);
 }
 
 // ── Public API ────────────────────────────────────────────────
@@ -68,7 +92,7 @@ export const sound = {
   arm() {
     _armed = true;
     _resume().catch(() => {});
-    // Play a silent sound to unlock audio context on iOS
+    // Play a silent buffer to unlock audio context on iOS
     const ctx = _getCtx();
     const buf = ctx.createBuffer(1, 1, 22050);
     const src = ctx.createBufferSource();
@@ -80,7 +104,6 @@ export const sound = {
 
   isArmed() { return _armed; },
 
-  /** Manually disarm — stops any running alarm and clears the armed flag. */
   disarm() {
     _armed = false;
     this.stopAlarm();
@@ -88,17 +111,32 @@ export const sound = {
   },
 
   setVolume(v) {
-    _volume = Math.max(0, Math.min(1, v));
+    _volume = Math.max(0, Math.min(1, Number(v) || 0));
     return this;
+  },
+
+  setTone(tone) {
+    if (VALID_TONES.has(tone)) _tone = tone;
+    return this;
+  },
+
+  getTone() {
+    return _tone;
+  },
+
+  /** Play a single one-shot preview of a tone (auto-arms from user gesture). */
+  async previewTone(tone = _tone) {
+    if (!_armed) this.arm();
+    await _resume();
+    _playPattern(VALID_TONES.has(tone) ? tone : _tone);
   },
 
   async playAlarm() {
     if (!_armed) return;
     await _resume();
-    if (_alarmInterval) return; // already running
-    _alarmBurst();
-    _alarmInterval = setInterval(_alarmBurst, 2200);
-    // Vibration where supported
+    if (_alarmInterval) return;
+    _playPattern(_tone);
+    _alarmInterval = setInterval(() => _playPattern(_tone), 2200);
     if (navigator.vibrate) navigator.vibrate([300, 100, 300, 100, 600]);
   },
 

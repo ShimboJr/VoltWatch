@@ -94,6 +94,58 @@ export async function computePrediction(deviceId, lastReading) {
   };
 }
 
+/**
+ * Compute estimated time to full charge (100%) from recent charging readings.
+ * Guards: min 4 samples while actively charging, positive slope, percent < 100.
+ *
+ * @param {import('mongoose').Types.ObjectId} deviceId
+ * @param {object} lastReading  device.lastReading
+ * @returns {Promise<{ secsToFull: number|null, chargeRatePctPerHour: number|null }>}
+ */
+export async function computeChargingEta(deviceId, lastReading) {
+  if (!lastReading || !lastReading.charging || lastReading.percent >= 100) {
+    return { secsToFull: null, chargeRatePctPerHour: null };
+  }
+
+  const windowMs = 20 * 60 * 1000; // 20 min
+  const from = new Date(Date.now() - windowMs);
+
+  const readings = await Reading.find({
+    deviceId,
+    deviceTime: { $gte: from },
+    charging: true,
+    acConnected: true,
+  })
+    .sort({ deviceTime: 1 })
+    .select({ deviceTime: 1, percent: 1, _id: 0 })
+    .lean();
+
+  if (readings.length < 4) {
+    return { secsToFull: null, chargeRatePctPerHour: null };
+  }
+
+  const points = readings.map((r) => ({
+    x: new Date(r.deviceTime).getTime(),
+    y: r.percent,
+  }));
+
+  const reg = linReg(points);
+  if (!reg || reg.slopePctPerSec <= 0.0001) {
+    return { secsToFull: null, chargeRatePctPerHour: null };
+  }
+
+  const remainingPct = Math.max(0, 100 - lastReading.percent);
+  const secsToFull = Math.round(remainingPct / reg.slopePctPerSec);
+  const chargeRatePctPerHour = Math.round(reg.slopePctPerSec * 3600 * 10) / 10;
+
+  // Reject implausible estimates (> 24 hours)
+  if (secsToFull <= 0 || secsToFull > 86_400) {
+    return { secsToFull: null, chargeRatePctPerHour };
+  }
+
+  return { secsToFull, chargeRatePctPerHour };
+}
+
 // ─── Diagnosis heuristics ─────────────────────────────────────────────────────
 
 /**
@@ -255,13 +307,20 @@ export async function deriveStatus(device, settings, { predictions = true } = {}
     }
   }
 
-  // ── Predictions (linear regression over last 15 min) ─────────────────────
+  // ── Predictions (drain runway or charging ETA) ────────────────────────────
   let predictedEmptyAt = null;
   let trendSecsLeft = null;
   let drainRatePctPerHour = null;
+  let secsToFull = null;
+  let chargeRatePctPerHour = null;
 
-  if (predictions && (power === 'ON_BATTERY')) {
+  if (predictions && power === 'ON_BATTERY') {
     ({ predictedEmptyAt, trendSecsLeft, drainRatePctPerHour } = await computePrediction(
+      device._id,
+      lr,
+    ));
+  } else if (predictions && power === 'CHARGING') {
+    ({ secsToFull, chargeRatePctPerHour } = await computeChargingEta(
       device._id,
       lr,
     ));
@@ -276,11 +335,21 @@ export async function deriveStatus(device, settings, { predictions = true } = {}
     diagnosis = getDiagnosis(device, lastEvent);
   }
 
+  const silentForSec = device.lastSeenAt
+    ? Math.max(0, Math.round((now - new Date(device.lastSeenAt).getTime()) / 1000))
+    : null;
+
   return {
     deviceStatus: status,
     power,
     severity,
     lastSeenAt: device.lastSeenAt ?? null,
+    serverTime: new Date(now).toISOString(),
+    silentForSec,
+    plannedStopUntil:
+      device.plannedStopUntil && new Date(device.plannedStopUntil).getTime() > now
+        ? device.plannedStopUntil
+        : null,
     latestReading: lr
       ? {
           percent: lr.percent,
@@ -288,6 +357,11 @@ export async function deriveStatus(device, settings, { predictions = true } = {}
           acConnected: lr.acConnected,
           secsLeft: lr.secsLeft ?? null,
           mt5Running: lr.mt5Running,
+          cpuPercent: lr.cpuPercent ?? null,
+          ramPercent: lr.ramPercent ?? null,
+          diskPercent: lr.diskPercent ?? null,
+          internetLatencyMs: lr.internetLatencyMs ?? null,
+          watchedStatus: lr.watchedStatus ?? null,
           deviceTime: lr.deviceTime,
           serverTime: lr.serverTime,
           agentVersion: device.agentVersion ?? null,
@@ -298,6 +372,8 @@ export async function deriveStatus(device, settings, { predictions = true } = {}
     trendSecsLeft,
     windowsSecsLeft: lr?.secsLeft ?? null,
     drainRatePctPerHour,
+    secsToFull,
+    chargeRatePctPerHour,
     onBatterySince,
     batteryCycleDrainPct,
     diagnosis,

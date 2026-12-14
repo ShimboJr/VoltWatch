@@ -152,6 +152,19 @@ function _buildSections() {
             <span>${S.mt5DebounceUnit}</span>
           </div>
         </div>
+        <div style="padding:var(--space-3) var(--space-4);border-top:1px solid var(--border-subtle)">
+          <div class="settings-row2-lbl-title" style="margin-bottom:var(--space-1)">Watched processes</div>
+          <div class="settings-row2-lbl-desc" style="margin-bottom:var(--space-2)">
+            Add any trading app or bot executable (e.g. <code>terminal64.exe</code>, <code>ctrader.exe</code>, <code>python.exe</code>). Syncs automatically to your agent.
+          </div>
+          <div class="threshold-chips" id="watched-procs-display"></div>
+          <div class="threshold-add" style="margin-top:var(--space-2)">
+            <input class="form-control" type="text" id="watched-proc-input"
+                   placeholder="e.g. ctrader.exe" maxlength="80" style="flex:1;max-width:220px"
+                   aria-label="Process name to watch" />
+            <button class="btn btn-ghost btn-sm" id="watched-proc-add">+ Add</button>
+          </div>
+        </div>
       </div>
     `)}
 
@@ -184,6 +197,21 @@ function _buildSections() {
 
     ${_sectionHTML(S.secAlarm, 'settings-alarm-section', `
       <div class="settings-card">
+        <div class="settings-row2">
+          <div class="settings-row2-lbl">
+            <div class="settings-row2-lbl-title">Alarm tone</div>
+            <div class="settings-row2-lbl-desc">Choose the sound played on critical alerts</div>
+          </div>
+          <div class="settings-row2-ctrl" style="gap:var(--space-2)">
+            <select class="form-control" id="setting-alarm-sound" style="width:auto;padding:6px 10px" aria-label="Alarm tone">
+              <option value="siren">Emergency Siren</option>
+              <option value="pulse">Radar Pulse</option>
+              <option value="beep">Urgent Beep</option>
+              <option value="chime">Harmonic Chime</option>
+            </select>
+            <button class="btn btn-ghost btn-sm" id="setting-alarm-preview" type="button">▶ Preview</button>
+          </div>
+        </div>
         <div class="settings-row2">
           <div class="settings-row2-lbl">
             <div class="settings-row2-lbl-title">${S.volumeLabel}</div>
@@ -272,6 +300,19 @@ function _buildSections() {
             <input class="form-control" type="number" id="setting-retention"
                    min="1" max="365" style="width:70px" />
             <span>${S.retentionUnit}</span>
+          </div>
+        </div>
+        <div class="settings-row2">
+          <div class="settings-row2-lbl">
+            <div class="settings-row2-lbl-title">Weekly Power &amp; Uptime Digest</div>
+            <div class="settings-row2-lbl-desc">Email a 7-day summary of outages, MT5 uptime &amp; battery health</div>
+          </div>
+          <div class="settings-row2-ctrl" style="gap:var(--space-2)">
+            <button class="btn btn-ghost btn-sm" id="setting-digest-send-now" type="button">📧 Send now</button>
+            <label class="toggle-switch" aria-label="Enable weekly digest email">
+              <input type="checkbox" id="setting-weekly-digest" role="switch" />
+              <span class="toggle-track"></span>
+            </label>
           </div>
         </div>
         <div class="settings-row2">
@@ -432,9 +473,10 @@ function _populateAll() {
   _setVal('setting-offline-timeout', ot);
   _updateOfflinePreview(ot);
 
-  // MT5
+  // MT5 & Watched processes
   _setChecked('setting-mt5-alert', c.mt5AlertEnabled ?? true);
   _setVal('setting-mt5-debounce', c.mt5DebounceSec ?? 60);
+  _renderWatchedProcs(c.watchedProcesses || ['terminal64.exe', 'terminal.exe']);
 
   // Quiet hours
   _setChecked('setting-quiet-enabled', c.quietHours?.enabled ?? false);
@@ -443,6 +485,9 @@ function _populateAll() {
   _syncQuietRows();
 
   // Alarm
+  const tone = c.alarmSound || 'siren';
+  _setVal('setting-alarm-sound', tone);
+  sound.setTone(tone);
   const vol = Math.round((c.alarmVolume ?? 0.8) * 100);
   _setVal('setting-alarm-volume', vol);
   document.getElementById('setting-alarm-volume-val').textContent = `${vol}%`;
@@ -465,8 +510,9 @@ function _populateAll() {
   if (r12) r12.checked = fmt === '12';
   if (r24) r24.checked = fmt === '24';
 
-  // Data
+  // Data & Weekly Digest
   _setVal('setting-retention', c.retentionDays ?? 90);
+  _setChecked('setting-weekly-digest', c.weeklyDigestEnabled ?? false);
 
   // About
   document.getElementById('about-dash-ver').textContent = '1.0.0';
@@ -517,13 +563,41 @@ function _wireControls() {
     _scheduleSave({ offlineThresholdSec: parseInt(otEl.value) });
   });
 
-  // MT5
+  // MT5 & Watched processes
   document.getElementById('setting-mt5-alert')?.addEventListener('change', e => {
     _patchSettings({ mt5AlertEnabled: e.target.checked });
   });
   _onChangeDebounced('setting-mt5-debounce', v => {
     const n = parseInt(v);
     if (n >= 5) _patchSettings({ mt5DebounceSec: n });
+  });
+  document.getElementById('watched-proc-add')?.addEventListener('click', _addWatchedProc);
+  document.getElementById('watched-proc-input')?.addEventListener('keydown', e => {
+    if (e.key === 'Enter') _addWatchedProc();
+  });
+
+  // Weekly Digest
+  document.getElementById('setting-weekly-digest')?.addEventListener('change', e => {
+    _patchSettings({ weeklyDigestEnabled: e.target.checked });
+  });
+  document.getElementById('setting-digest-send-now')?.addEventListener('click', async e => {
+    const btn = e.currentTarget;
+    btn.disabled = true;
+    btn.textContent = 'Sending…';
+    try {
+      const res = await settingsApi.sendDigestNow();
+      notify.toast({
+        title: 'Weekly digest sent',
+        message: `Emailed 7-day summary for ${res.deviceCount ?? 0} device(s).`,
+        severity: 'ok',
+        duration: 4000,
+      });
+    } catch (err) {
+      notify.toast({ title: 'Digest failed', message: err.message, severity: 'warning' });
+    } finally {
+      btn.disabled = false;
+      btn.textContent = '📧 Send now';
+    }
   });
 
   // Quiet hours
@@ -539,6 +613,17 @@ function _wireControls() {
   });
 
   // Alarm
+  document.getElementById('setting-alarm-sound')?.addEventListener('change', e => {
+    const tone = e.target.value;
+    sound.setTone(tone);
+    _patchSettings({ alarmSound: tone });
+  });
+  document.getElementById('setting-alarm-preview')?.addEventListener('click', async () => {
+    const tone = document.getElementById('setting-alarm-sound')?.value || 'siren';
+    await sound.previewTone(tone);
+    _syncArmButton();
+  });
+
   const volEl = document.getElementById('setting-alarm-volume');
   const volVal = document.getElementById('setting-alarm-volume-val');
   volEl?.addEventListener('input', () => {
@@ -596,6 +681,54 @@ function _wireControls() {
 
   // Health check
   document.getElementById('setting-health-check')?.addEventListener('click', _runHealthCheck);
+}
+
+// ── Watched processes chip editor ─────────────────────────────
+
+function _renderWatchedProcs(list) {
+  const wrap = document.getElementById('watched-procs-display');
+  if (!wrap) return;
+  const procs = Array.isArray(list) && list.length ? list : ['terminal64.exe', 'terminal.exe'];
+  wrap.innerHTML = procs.map((name, idx) => `
+    <span class="threshold-chip">
+      <code>${_esc(name)}</code>
+      ${procs.length > 1 ? `<button type="button" class="threshold-rm" data-rm-proc="${idx}" aria-label="Remove ${_esc(name)}">×</button>` : ''}
+    </span>
+  `).join('');
+
+  wrap.querySelectorAll('[data-rm-proc]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const idx = parseInt(btn.dataset.rmProc, 10);
+      const next = procs.filter((_, i) => i !== idx);
+      if (!next.length) return;
+      _cfg.watchedProcesses = next;
+      _renderWatchedProcs(next);
+      _patchSettings({ watchedProcesses: next });
+    });
+  });
+}
+
+function _addWatchedProc() {
+  const input = document.getElementById('watched-proc-input');
+  if (!input) return;
+  const val = input.value.trim();
+  if (!val) return;
+  const cur = Array.isArray(_cfg.watchedProcesses) && _cfg.watchedProcesses.length
+    ? [..._cfg.watchedProcesses]
+    : ['terminal64.exe', 'terminal.exe'];
+  if (cur.some(p => p.toLowerCase() === val.toLowerCase())) {
+    input.value = '';
+    return;
+  }
+  if (cur.length >= 20) {
+    notify.toast({ title: 'Limit reached', message: 'Maximum 20 watched processes.', severity: 'warning' });
+    return;
+  }
+  const next = [...cur, val];
+  input.value = '';
+  _cfg.watchedProcesses = next;
+  _renderWatchedProcs(next);
+  _patchSettings({ watchedProcesses: next });
 }
 
 // ── Security section ──────────────────────────────────────────

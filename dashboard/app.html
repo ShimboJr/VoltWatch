@@ -325,6 +325,12 @@
         <!-- Onboarding checklist (shown for new users) -->
         <div id="onboarding-card" style="display:none"></div>
 
+        <!-- Multi-device quick overview strip (shown when user has 2+ devices) -->
+        <div id="multi-device-strip" class="multi-device-strip" style="display:none" role="region" aria-label="All devices"></div>
+
+        <!-- Planned maintenance active banner -->
+        <div id="maintenance-banner" class="maintenance-banner" style="display:none" role="status" aria-live="polite"></div>
+
         <!-- Alerts paused banner -->
         <div id="alerts-paused-banner" role="status" aria-live="polite">
           ⏸ Alerts are paused for this device.
@@ -346,10 +352,13 @@
           <div id="gauge-wrap"></div>
         </div>
 
-        <!-- Runway card -->
+        <!-- Runway / Charging ETA card -->
         <div class="card runway-card" id="runway-card" style="margin-bottom:var(--space-3)">
           <div class="skeleton" style="height:80px"></div>
         </div>
+
+        <!-- System health telemetry card (CPU, RAM, Disk, Latency, Watched Apps) -->
+        <div class="card telemetry-card" id="telemetry-card" style="display:none;margin-bottom:var(--space-3)" role="region" aria-label="System health"></div>
 
         <!-- 60-min sparkline -->
         <div class="card" style="margin-bottom:var(--space-3)">
@@ -364,10 +373,12 @@
 
         <!-- Quick actions -->
         <div class="quick-actions">
-          <button id="btn-wake-lock"  class="btn btn-ghost btn-sm">☀ Keep awake</button>
-          <button id="btn-glance"     class="btn btn-ghost btn-sm">⬜ Glance mode</button>
-          <button id="btn-test-alarm" class="btn btn-ghost btn-sm">🔔 Test alarm</button>
-          <button id="btn-refresh"    class="btn btn-ghost btn-sm" aria-label="Refresh">↻</button>
+          <button id="btn-away-check"  class="btn btn-ghost btn-sm">✈ Away check</button>
+          <button id="btn-maintenance" class="btn btn-ghost btn-sm">🛠 Maintenance</button>
+          <button id="btn-wake-lock"   class="btn btn-ghost btn-sm">☀ Keep awake</button>
+          <button id="btn-glance"      class="btn btn-ghost btn-sm">⬜ Glance</button>
+          <button id="btn-test-alarm"  class="btn btn-ghost btn-sm">🔔 Test alarm</button>
+          <button id="btn-refresh"     class="btn btn-ghost btn-sm" aria-label="Refresh">↻</button>
         </div>
       </section>
 

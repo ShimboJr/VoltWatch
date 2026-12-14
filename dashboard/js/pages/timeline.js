@@ -58,12 +58,11 @@ const FILTER_TYPES = {
 // ── Init ──────────────────────────────────────────────────────
 
 export function initTimelinePage() {
-  _wireFilters();
-  _wireSheet();
-  _wireKeyboard();
-
   if (!_initDone) {
     _initDone = true;
+    _wireFilters();
+    _wireSheet();
+    _wireKeyboard();
     _setupInfiniteScroll();
     _subscribeToLive();
   }

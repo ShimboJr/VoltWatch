@@ -164,3 +164,79 @@ export async function sendWelcomeEmail(toEmail, name) {
     html,
   });
 }
+
+function _escHtml(str) {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+/**
+ * Send the Weekly Power & Uptime Digest email.
+ *
+ * @param {string} toEmail
+ * @param {string} name
+ * @param {{ timeZone: string, devices: Array<{ name: string, powerCutCount: number, totalOnBatteryMin: number, longestOnBatteryMin: number, mt5UptimePct: number|null, agentAvailabilityPct: number|null, avgDischargeRatePctPerHour: number|null, peakWindow: string|null, batteryHealthStatus: string|null }> }} digest
+ */
+export async function sendWeeklyDigestEmail(toEmail, name, digest) {
+  const greeting = name ? `Hi ${_escHtml(name)},` : 'Hi there,';
+  const rows = (digest.devices || []).map((d) => {
+    const batHrs = d.totalOnBatteryMin >= 60
+      ? `${Math.floor(d.totalOnBatteryMin / 60)}h ${d.totalOnBatteryMin % 60}m`
+      : `${d.totalOnBatteryMin}m`;
+    const uptime = d.mt5UptimePct != null ? `${d.mt5UptimePct}%` : '—';
+    const avail  = d.agentAvailabilityPct != null ? `${d.agentAvailabilityPct}%` : '—';
+    const drain  = d.avgDischargeRatePctPerHour != null ? `${d.avgDischargeRatePctPerHour}%/hr` : '—';
+    const peak   = d.peakWindow ? _escHtml(d.peakWindow) : 'None';
+    return `
+      <div style="background:#0d1117;border:1px solid #30363d;border-radius:10px;padding:16px 20px;margin:14px 0">
+        <div style="font-weight:700;font-size:15px;color:#e6edf3;margin-bottom:10px">${_escHtml(d.name)}</div>
+        <table width="100%" cellpadding="0" cellspacing="0" style="font-size:13px;color:#c9d1d9;border-collapse:collapse">
+          <tr>
+            <td style="padding:4px 0;color:#8b949e">Power cuts</td>
+            <td style="padding:4px 0;text-align:right;font-weight:600;color:${d.powerCutCount > 0 ? '#f59e0b' : '#34d399'}">${d.powerCutCount}</td>
+          </tr>
+          <tr>
+            <td style="padding:4px 0;color:#8b949e">Time on battery</td>
+            <td style="padding:4px 0;text-align:right;font-weight:600">${batHrs}</td>
+          </tr>
+          <tr>
+            <td style="padding:4px 0;color:#8b949e">Watched app uptime</td>
+            <td style="padding:4px 0;text-align:right;font-weight:600">${uptime}</td>
+          </tr>
+          <tr>
+            <td style="padding:4px 0;color:#8b949e">Agent availability</td>
+            <td style="padding:4px 0;text-align:right;font-weight:600">${avail}</td>
+          </tr>
+          <tr>
+            <td style="padding:4px 0;color:#8b949e">Avg discharge rate</td>
+            <td style="padding:4px 0;text-align:right;font-weight:600">${drain}</td>
+          </tr>
+          <tr>
+            <td style="padding:4px 0;color:#8b949e">Peak outage window</td>
+            <td style="padding:4px 0;text-align:right;font-weight:600">${peak}</td>
+          </tr>
+        </table>
+      </div>`;
+  }).join('');
+
+  const html = _htmlShell(`
+    <h2>Weekly Power &amp; Uptime Digest</h2>
+    <p>${greeting}</p>
+    <p>Here is your 7-day power stability and uptime summary (${_escHtml(digest.timeZone || 'UTC')}):</p>
+    ${rows || '<p class="small">No monitored devices found on your account yet.</p>'}
+    <div style="text-align:center">
+      <a class="btn" href="${config.appUrl}/app#/insights">View full Insights</a>
+    </div>
+    <hr class="divider" />
+    <p class="small">You can toggle Weekly Digest anytime in <strong>VoltWatch → Settings</strong>.</p>
+  `);
+
+  await _send({
+    to:      toEmail,
+    subject: 'VoltWatch Weekly Power & Uptime Digest',
+    html,
+  });
+}

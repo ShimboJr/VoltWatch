@@ -34,8 +34,9 @@ from voltwatch_agent.battery import BatteryState, get_battery_state, states_diff
 from voltwatch_agent.client import AgentClient, HeartbeatResult, build_payload
 from voltwatch_agent.config import Config, load_config, save_config, get_data_dir
 from voltwatch_agent.logging_setup import setup_logging, get_log_dir
-from voltwatch_agent.mt5 import is_mt5_running, state_changed as mt5_changed
+from voltwatch_agent.mt5 import is_mt5_running, get_watched_status, state_changed as mt5_changed
 from voltwatch_agent.queue import ReadingQueue, INITIAL_BACKOFF_SEC, next_backoff
+from voltwatch_agent.telemetry import get_system_telemetry
 from voltwatch_agent.winevents import (
     detect_sleep_resume,
     query_last_unclean_shutdown,
@@ -52,19 +53,32 @@ LAST_RUN_FILE   = "last_run.json"
 
 # ── Single-instance mutex ──────────────────────────────────────────────────────
 
+_LOCK_FILE_HANDLE = None
+
+
 def _acquire_single_instance_mutex() -> bool:
-    """Return False if another instance is already running (Windows only)."""
-    if sys.platform != "win32":
-        return True
+    """Return False if another instance is already running (Windows mutex / POSIX flock)."""
+    global _LOCK_FILE_HANDLE
+    if sys.platform == "win32":
+        try:
+            import ctypes
+            ctypes.windll.kernel32.CreateMutexW(None, True, "VoltWatchAgent_SingleInstance")
+            err = ctypes.windll.kernel32.GetLastError()
+            return err != 183  # ERROR_ALREADY_EXISTS
+        except Exception:
+            return True
+    # Linux / macOS: advisory file lock in data dir
     try:
-        import ctypes
-        handle = ctypes.windll.kernel32.CreateMutexW(None, True, "VoltWatchAgent_SingleInstance")
-        err    = ctypes.windll.kernel32.GetLastError()
-        if err == 183:  # ERROR_ALREADY_EXISTS
-            return False
+        import fcntl
+        lock_path = get_data_dir() / "agent.lock"
+        fh = open(lock_path, "w")
+        fcntl.flock(fh.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+        _LOCK_FILE_HANDLE = fh  # keep open for process lifetime
         return True
+    except BlockingIOError:
+        return False
     except Exception:
-        return True  # Non-Windows: always allow
+        return True
 
 
 # ── Last-run timestamp ─────────────────────────────────────────────────────────
@@ -106,6 +120,8 @@ def _make_payload(
     latency_ms: int | None = None,
     meta: dict | None = None,
 ) -> dict:
+    telem = get_system_telemetry()
+    watched = get_watched_status(cfg.mt5_process_names)
     return build_payload(
         kind=kind,
         event=event,
@@ -118,6 +134,10 @@ def _make_payload(
         internet_latency_ms=latency_ms,
         agent_version=__version__,
         hostname=socket.gethostname(),
+        cpu_percent=telem.cpu_percent,
+        ram_percent=telem.ram_percent,
+        disk_percent=telem.disk_percent,
+        watched_status=watched,
         meta=meta or {},
     )
 
@@ -324,11 +344,19 @@ class Agent:
             self._server_ok = True
             self._last_report_at = datetime.now(tz=timezone.utc)
             self._last_latency   = result.latency_ms
-            # Update interval from server config
+            # Update interval & watched process list from server config
             if result.config:
                 changed = self.cfg.update_from_server(result.config)
                 if changed:
-                    log.info("Interval updated to %ds by server", self.cfg.interval_sec)
+                    log.info(
+                        "Config synced from server (interval=%ds, watched=%s)",
+                        self.cfg.interval_sec,
+                        self.cfg.mt5_process_names,
+                    )
+                    try:
+                        save_config(self.cfg)
+                    except Exception:
+                        pass
             self._backoff_sec = INITIAL_BACKOFF_SEC
             return True
         else:

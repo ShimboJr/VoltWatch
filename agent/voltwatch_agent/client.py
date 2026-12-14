@@ -63,6 +63,10 @@ def build_payload(
     internet_latency_ms: int | None,
     agent_version: str,
     hostname: str,
+    cpu_percent: float | None = None,
+    ram_percent: float | None = None,
+    disk_percent: float | None = None,
+    watched_status: list[dict[str, Any]] | None = None,
     meta: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """
@@ -75,7 +79,7 @@ def build_payload(
     # Format with millisecond precision (3 decimal places) — Zod's z.string().datetime()
     # rejects Python's default isoformat() which emits 6 decimal places (microseconds).
     default_device_time = now_utc.strftime("%Y-%m-%dT%H:%M:%S.") + f"{now_utc.microsecond // 1000:03d}Z"
-    return {
+    payload: dict[str, Any] = {
         "readingId": reading_id or str(uuid.uuid4()),
         "deviceTime": device_time or default_device_time,
         "kind": kind,
@@ -91,6 +95,15 @@ def build_payload(
         "hostname": hostname,
         "meta": meta or {},
     }
+    if cpu_percent is not None:
+        payload["cpuPercent"] = round(cpu_percent, 1)
+    if ram_percent is not None:
+        payload["ramPercent"] = round(ram_percent, 1)
+    if disk_percent is not None:
+        payload["diskPercent"] = round(disk_percent, 1)
+    if watched_status is not None:
+        payload["watchedStatus"] = watched_status
+    return payload
 
 
 # ── Clock-drift check ──────────────────────────────────────────────────────────

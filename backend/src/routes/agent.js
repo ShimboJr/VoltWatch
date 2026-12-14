@@ -32,6 +32,11 @@ const EVENT_VALUES = [
   'mt5_stopped',
 ];
 
+const watchedEntrySchema = z.object({
+  name: z.string().min(1).max(80),
+  running: z.boolean(),
+});
+
 const readingSchema = z
   .object({
     readingId: z.string().uuid(),
@@ -45,6 +50,10 @@ const readingSchema = z
     mt5Running: z.boolean(),
     uptimeSec: z.number().min(0),
     internetLatencyMs: z.number().nullable().optional().default(null),
+    cpuPercent: z.number().min(0).max(100).nullable().optional().default(null),
+    ramPercent: z.number().min(0).max(100).nullable().optional().default(null),
+    diskPercent: z.number().min(0).max(100).nullable().optional().default(null),
+    watchedStatus: z.array(watchedEntrySchema).max(20).nullable().optional().default(null),
     agentVersion: z.string(),
     hostname: z.string(),
     meta: z.record(z.unknown()).optional().default({}),
@@ -116,6 +125,9 @@ async function ingestReading(device, body, { backfilled = false } = {}) {
     mt5Running: body.mt5Running,
     uptimeSec: body.uptimeSec,
     internetLatencyMs: body.internetLatencyMs ?? null,
+    cpuPercent: body.cpuPercent ?? null,
+    ramPercent: body.ramPercent ?? null,
+    diskPercent: body.diskPercent ?? null,
     cycleId: device.currentCycleId,
     backfilled,
   });
@@ -131,6 +143,11 @@ async function ingestReading(device, body, { backfilled = false } = {}) {
       acConnected: body.acConnected,
       secsLeft: body.secsLeft ?? null,
       mt5Running: body.mt5Running,
+      cpuPercent: body.cpuPercent ?? null,
+      ramPercent: body.ramPercent ?? null,
+      diskPercent: body.diskPercent ?? null,
+      internetLatencyMs: body.internetLatencyMs ?? null,
+      watchedStatus: body.watchedStatus ?? null,
       deviceTime,
       serverTime,
     },
@@ -204,6 +221,7 @@ router.post('/heartbeat', validate(readingSchema), async (req, res, next) => {
       config: {
         intervalSec: settings.intervalSec,
         configVersion: settings.configVersion,
+        watchedProcesses: settings.watchedProcesses ?? DEFAULT_SETTINGS.watchedProcesses,
       },
     });
   } catch (err) {

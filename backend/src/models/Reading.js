@@ -27,6 +27,9 @@ const readingSchema = new mongoose.Schema({
   mt5Running: { type: Boolean, required: true },
   uptimeSec: { type: Number, required: true },
   internetLatencyMs: { type: Number, default: null },
+  cpuPercent: { type: Number, default: null },
+  ramPercent: { type: Number, default: null },
+  diskPercent: { type: Number, default: null },
   /** 'heartbeat' or 'event' — mirrors the agent payload kind field. */
   kind: { type: String, default: 'heartbeat' },
   /** Event type string (e.g. 'ac_disconnected'), null for heartbeats. */

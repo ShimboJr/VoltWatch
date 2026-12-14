@@ -1,6 +1,7 @@
 import express from 'express';
 import helmet from 'helmet';
 import cors from 'cors';
+import compression from 'compression';
 import cookieParser from 'cookie-parser';
 import pinoHttp from 'pino-http';
 
@@ -36,6 +37,17 @@ export function createApp() {
     cors({
       origin: config.appOrigin,
       credentials: true,
+    }),
+  );
+
+  // ── HTTP compression (skip SSE stream so frames flush immediately) ────────
+  app.use(
+    compression({
+      filter: (req, res) => {
+        if (req.path.startsWith('/api/v1/stream')) return false;
+        if (req.headers.accept && req.headers.accept.includes('text/event-stream')) return false;
+        return compression.filter(req, res);
+      },
     }),
   );
 

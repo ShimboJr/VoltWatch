@@ -69,7 +69,7 @@ def is_mt5_running(
     lister: Callable[[], list[str]] = _list_process_names_psutil,
 ) -> bool:
     """
-    Check whether MetaTrader 5 is running.
+    Check whether MetaTrader 5 (or any configured watched process) is running.
 
     Args:
         process_names:  Names to watch (default: terminal64.exe, terminal.exe).
@@ -82,3 +82,22 @@ def is_mt5_running(
     except Exception as exc:
         log.warning("MT5 detection failed: %s", exc)
         return False
+
+
+def get_watched_status(
+    process_names: Iterable[str] | None = None,
+    lister: Callable[[], list[str]] = _list_process_names_psutil,
+) -> list[dict[str, object]]:
+    """
+    Return per-process running status for each watched process name.
+
+    Returns a list of ``{"name": str, "running": bool}`` entries (safe for
+    MongoDB / JSON sanitizers that strip dotted object keys).
+    """
+    targets = list(process_names or _DEFAULT_NAMES)
+    try:
+        running_lower = {n.lower() for n in lister()}
+    except Exception as exc:
+        log.debug("Watched process listing failed: %s", exc)
+        running_lower = set()
+    return [{"name": name, "running": name.lower() in running_lower} for name in targets]

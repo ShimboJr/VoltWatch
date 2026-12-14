@@ -17,7 +17,9 @@ let _wizardOpen   = false;
 let _wizardStep   = 1;          // 1 = name, 2 = token, 3 = waiting
 let _wizardDevice = null;       // { _id, name, token }
 let _heartbeatPoll = null;
+let _refreshTimer = null;
 let _initDone     = false;
+const DEVICES_REFRESH_MS = 15_000;
 
 // ── Init ──────────────────────────────────────────────────────
 
@@ -28,20 +30,37 @@ export function initDevicesPage() {
     _wireWizard();
   }
   _loadDevices();
+  _startRefreshTimer();
 }
 
 export function destroyDevicesPage() {
   _stopHeartbeatPoll();
+  _stopRefreshTimer();
   _initDone = false;
+}
+
+function _startRefreshTimer() {
+  _stopRefreshTimer();
+  _refreshTimer = setInterval(() => {
+    if (!document.hidden && location.hash.startsWith('#/devices')) {
+      _loadDevices({ silent: true });
+    }
+  }, DEVICES_REFRESH_MS);
+}
+
+function _stopRefreshTimer() {
+  if (_refreshTimer) { clearInterval(_refreshTimer); _refreshTimer = null; }
 }
 
 // ── Load & render devices ─────────────────────────────────────
 
-async function _loadDevices() {
+async function _loadDevices({ silent = false } = {}) {
   const container = document.getElementById('devices-main-list');
   if (!container) return;
 
-  container.innerHTML = '<div class="skeleton" style="height:120px;margin-bottom:12px"></div>'.repeat(2);
+  if (!silent) {
+    container.innerHTML = '<div class="skeleton" style="height:120px;margin-bottom:12px"></div>'.repeat(2);
+  }
 
   try {
     const res   = await devicesApi.list();
@@ -89,25 +108,36 @@ function _renderDevices(list) {
 
 function _deviceCardHTML(d) {
   const r   = d.latestReading || {};
+  const cfg = store.get('settings') || {};
 
-  // Compute status from lastSeenAt age (same thresholds as backend deriveStatus)
-  const STALE_SEC   = 90;   // matches backend default staleAfterSec
-  const OFFLINE_SEC = 300;  // matches backend default offlineAfterSec
+  // Use the user's configured thresholds (matching backend deriveStatus)
+  const STALE_SEC   = cfg.staleAfterSec ?? 120;
+  const OFFLINE_SEC = cfg.offlineThresholdSec ?? 180;
+  const offset = store.get('clockOffsetMs') || 0;
+  const inMaint = d.plannedStopUntil && new Date(d.plannedStopUntil).getTime() > Date.now() + offset;
+
   let deviceStatus = 'never';
-  if (d.lastSeenAt) {
-    const offset = store.get('clockOffsetMs') || 0;
+  if (inMaint) {
+    deviceStatus = 'maintenance';
+  } else if (d.lastSeenAt) {
     const ageSec = Math.max(0, (Date.now() + offset - new Date(d.lastSeenAt).getTime()) / 1000);
     if (ageSec <= STALE_SEC)    deviceStatus = 'online';
     else if (ageSec <= OFFLINE_SEC) deviceStatus = 'stale';
     else                        deviceStatus = 'offline';
   }
   const online      = deviceStatus === 'online';
-  const statusLabel = online ? 'Online' : deviceStatus === 'stale' ? 'Stale' : 'Offline';
-  const statusColor = online ? 'var(--c-ok)' : deviceStatus === 'stale' ? 'var(--c-warning)' : 'var(--c-unknown)';
+  const statusLabel = online ? 'Online' : deviceStatus === 'maintenance' ? 'Maintenance' : deviceStatus === 'stale' ? 'Stale' : 'Offline';
+  const statusColor = online ? 'var(--c-ok)' : deviceStatus === 'maintenance' ? 'var(--c-info)' : deviceStatus === 'stale' ? 'var(--c-warning)' : 'var(--c-unknown)';
 
-  const pct  = r.percent != null ? `${Math.round(r.percent)}%` : '—';
-  const ac   = r.acConnected != null ? (r.acConnected ? '🔌 AC' : '🔋 Battery') : '—';
+  const pctNum = r.percent != null ? Math.round(r.percent) : null;
+  const pct  = pctNum != null ? `${pctNum}%` : '—';
+  const barCol = pctNum == null ? 'var(--bg-elevated)' : (pctNum <= 15 ? 'var(--c-critical)' : pctNum <= 30 ? 'var(--c-warning)' : r.charging ? 'var(--c-charging)' : 'var(--c-ok)');
+  const ac   = r.acConnected != null ? (r.charging ? '⚡ Charging' : r.acConnected ? '🔌 AC' : '🔋 Battery') : '—';
   const mt5  = r.mt5Running != null ? (r.mt5Running ? '📈 On' : '📉 Off') : '—';
+  const telemText = (r.cpuPercent != null || r.ramPercent != null)
+    ? `CPU ${r.cpuPercent != null ? Math.round(r.cpuPercent) + '%' : '—'} · RAM ${r.ramPercent != null ? Math.round(r.ramPercent) + '%' : '—'}`
+    : '';
+  const isSelected = String(d._id) === String(store.get('deviceId'));
 
   const agentVer   = d.agentVersion || '—';
   const latestVer  = store.get('latestAgentVersion');
@@ -116,7 +146,7 @@ function _deviceCardHTML(d) {
   const paused = d.alertsPaused;
 
   return `
-    <div class="device-detail-card" data-device-id="${d._id}">
+    <div class="device-detail-card ${isSelected ? 'device-card-active' : ''}" data-device-id="${d._id}">
       <div class="device-detail-header">
         <span class="device-status-dot" style="background:${statusColor}"></span>
         <div>
@@ -125,12 +155,19 @@ function _deviceCardHTML(d) {
             ${_esc(d.hostname || '')}
             ${d.windowsVersion ? ` · Windows ${_esc(d.windowsVersion)}` : ''}
             · Agent ${_esc(agentVer)}
+            ${telemText ? ` · ${_esc(telemText)}` : ''}
             ${needsUpdate ? `<span class="pill pill-warning" style="margin-left:4px">${S.updateAvailable}</span>` : ''}
             ${paused ? `<span class="pill pill-critical" style="margin-left:4px">Alerts paused</span>` : ''}
           </div>
         </div>
-        <span class="pill ${online ? 'pill-ok' : deviceStatus === 'stale' ? 'pill-warning' : 'pill-unknown'}" style="margin-left:auto">${statusLabel}</span>
+        <span class="pill ${online ? 'pill-ok' : deviceStatus === 'maintenance' ? 'pill-info' : deviceStatus === 'stale' ? 'pill-warning' : 'pill-unknown'}" style="margin-left:auto">${statusLabel}</span>
       </div>
+
+      ${pctNum != null ? `
+        <div class="device-bat-bar-track" aria-hidden="true">
+          <div class="device-bat-bar-fill" style="width:${pctNum}%;background:${barCol}"></div>
+        </div>
+      ` : ''}
 
       <div class="device-snapshot">
         <div class="device-snap-item">
@@ -143,7 +180,7 @@ function _deviceCardHTML(d) {
         </div>
         <div class="device-snap-item">
           <div class="device-snap-val">${mt5}</div>
-          <div class="device-snap-lbl">MT5</div>
+          <div class="device-snap-lbl">Apps</div>
         </div>
         <div class="device-snap-item">
           <div class="device-snap-val" style="font-size:var(--text-sm)">${d.lastSeenAt ? timeAgo(d.lastSeenAt) : '—'}</div>
@@ -152,6 +189,7 @@ function _deviceCardHTML(d) {
       </div>
 
       <div class="device-actions">
+        <button class="btn btn-primary btn-sm" data-focus-device="${d._id}">📊 ${isSelected ? 'Viewing' : 'View Live'}</button>
         <button class="btn btn-ghost btn-sm" data-rename="${d._id}" data-name="${_esc(d.name || '')}">✏ Rename</button>
         <button class="btn btn-ghost btn-sm" data-pause="${d._id}" data-paused="${paused ? '1' : '0'}">
           ${paused ? `▶ ${S.resumeAlerts}` : `⏸ ${S.pauseAlerts}`}
@@ -166,6 +204,13 @@ function _deviceCardHTML(d) {
 // ── Device actions ────────────────────────────────────────────
 
 function _wireDeviceActions(container, list) {
+  // Focus / View Live
+  container.querySelectorAll('[data-focus-device]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      window.switchDevice?.(btn.dataset.focusDevice);
+    });
+  });
+
   // Rename
   container.querySelectorAll('[data-rename]').forEach(btn => {
     btn.addEventListener('click', async () => {
@@ -420,19 +465,61 @@ function _stopHeartbeatPoll() {
 function _renderInstallInstructions() {
   const el = document.getElementById('install-instructions-card');
   if (!el) return;
-  el.innerHTML = `
-    <div class="card-title" style="margin-bottom:var(--space-3)">${S.installInstructions}</div>
-    <div class="install-card">
-      ${[S.installStep1, S.installStep2, S.installStep3, S.installStep4, S.installStep5].map(s => `
-        <div class="install-step">
-          <span style="flex-shrink:0">📌</span>
-          <span>${_esc(s)}</span>
-        </div>`).join('')}
-      <div class="install-step" style="color:var(--c-info)">
-        <span>💡</span><span>${_esc(S.installStopNote)}</span>
+  const apiBase = `${location.origin}/api/v1`;
+  const tabs = {
+    windows: [
+      S.installStep1,
+      S.installStep2,
+      S.installStep3,
+      S.installStep4,
+      S.installStep5,
+    ],
+    linux: [
+      'Clone the repo or copy the agent/ folder to your Linux machine.',
+      'Run the systemd user-service installer:',
+      `./agent/install-linux.sh --api ${apiBase} --token YOUR_DEVICE_TOKEN`,
+      'Verify status: systemctl --user status voltwatch-agent.service',
+      'Battery reads use psutil with automatic /sys/class/power_supply fallback.',
+    ],
+    macos: [
+      'Clone the repo or copy the agent/ folder to your Mac.',
+      'Run the LaunchAgent background installer:',
+      `./agent/install-macos.sh --api ${apiBase} --token YOUR_DEVICE_TOKEN`,
+      'The agent auto-starts at login via ~/Library/LaunchAgents/com.voltwatch.agent.plist.',
+      'Battery reads use psutil with automatic pmset -g batt fallback.',
+    ],
+  };
+
+  let activeOs = 'windows';
+  const render = () => {
+    el.innerHTML = `
+      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:var(--space-2);margin-bottom:var(--space-3)">
+        <div class="card-title" style="margin:0">${S.installInstructions}</div>
+        <div class="os-tabs" role="tablist">
+          <button class="chip ${activeOs === 'windows' ? 'chip-info chip-active' : ''}" data-os="windows">🪟 Windows</button>
+          <button class="chip ${activeOs === 'linux' ? 'chip-info chip-active' : ''}" data-os="linux">🐧 Linux</button>
+          <button class="chip ${activeOs === 'macos' ? 'chip-info chip-active' : ''}" data-os="macos">🍎 macOS</button>
+        </div>
       </div>
-    </div>
-  `;
+      <div class="install-card">
+        ${tabs[activeOs].map(s => `
+          <div class="install-step">
+            <span style="flex-shrink:0">📌</span>
+            <span style="word-break:break-word">${s.startsWith('./agent/') ? `<code>${_esc(s)}</code>` : _esc(s)}</span>
+          </div>`).join('')}
+        <div class="install-step" style="color:var(--c-info)">
+          <span>💡</span><span>${_esc(S.installStopNote)}</span>
+        </div>
+      </div>
+    `;
+    el.querySelectorAll('[data-os]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        activeOs = btn.dataset.os;
+        render();
+      });
+    });
+  };
+  render();
 }
 
 // ── Destructive confirm modal ─────────────────────────────────

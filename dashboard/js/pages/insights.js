@@ -96,6 +96,7 @@ function _render(d) {
   grid.appendChild(_runwayCard(d));
   grid.appendChild(_powerCutsCard(d));
   grid.appendChild(_dischargeCard(d));
+  grid.appendChild(_batteryHealthCard(d));
   grid.appendChild(_reliabilityCard(d));
   grid.appendChild(_heatmapCard(d));
   grid.appendChild(_summaryCard(d));
@@ -161,8 +162,8 @@ function _dischargeCard(d) {
   const dr = d?.dischargeRate;
   const noData = !dr;
 
-  const sparkHtml = dr?.perOutage?.length
-    ? _miniSparkline(dr.perOutage.map(o => o.pctPerHour), 'Drain rate per outage')
+  const sparkHtml = dr?.perOutage?.length >= 2
+    ? _miniSparkline(dr.perOutage.map(o => o.ratePctPerHour ?? o.pctPerHour ?? 0), 'Drain rate per outage (%/hr)')
     : '';
 
   return _card('📉 Discharge rate', 'How fast the battery drains when on battery.',
@@ -180,6 +181,42 @@ function _dischargeCard(d) {
       ${sparkHtml}
     `
   );
+}
+
+// ── 3b. Battery health degradation card ───────────────────────
+
+function _batteryHealthCard(d) {
+  const bh = d?.batteryHealth;
+  if (!bh || bh.status === 'insufficient') {
+    return _card('🔋 Battery health trend', 'Compares early vs recent outage drain rates to spot wear.',
+      _emptyHtml(bh?.note || 'Need at least 4 battery drain sessions to measure health trend.'));
+  }
+
+  const badgeMap = {
+    stable:    { cls: 'pill-ok',       label: 'Healthy / Stable' },
+    improving: { cls: 'pill-info',     label: 'Improved Efficiency' },
+    degrading: { cls: 'pill-warning',  label: 'Faster Drain Detected' },
+  };
+  const b = badgeMap[bh.status] || badgeMap.stable;
+  const sign = bh.deltaPct > 0 ? '+' : '';
+
+  return _card('🔋 Battery health trend', 'Compares earlier vs recent drain sessions to spot wear.', `
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:var(--space-3)">
+      <span class="pill ${b.cls}">${b.label}</span>
+      <span class="tabnum" style="font-size:var(--text-sm);font-weight:700;color:${bh.status === 'degrading' ? 'var(--c-warning)' : 'var(--c-ok)'}">${sign}${bh.deltaPct}%</span>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:var(--space-3);margin-bottom:var(--space-2)">
+      <div>
+        <div class="insight-big" style="font-size:var(--text-lg)">${bh.earlyAvgPctPerHr != null ? `${bh.earlyAvgPctPerHr}%/h` : '—'}</div>
+        <div class="insight-sub">earlier outages</div>
+      </div>
+      <div>
+        <div class="insight-big" style="font-size:var(--text-lg)">${bh.recentAvgPctPerHr != null ? `${bh.recentAvgPctPerHr}%/h` : '—'}</div>
+        <div class="insight-sub">recent outages</div>
+      </div>
+    </div>
+    <div class="insight-sub">${_esc(bh.note)} (${bh.sampleOutages} drain sessions)</div>
+  `);
 }
 
 // ── 4. Reliability card ───────────────────────────────────────
@@ -208,11 +245,12 @@ function _heatmapCard(d) {
   const hm = d?.heatmap; // { hourOfDay: [[0..23], counts per DOW], byHour: [], byDow: [] }
   const noData = !hm;
 
-  return _card('🗓 When do cuts happen', 'Hour of day × day of week.',
+  const tzLabel = hm?.timeZone ? ` (${hm.timeZone})` : '';
+  return _card('🗓 When do cuts happen', `Hour of day × day of week${tzLabel}.`,
     noData ? _emptyHtml('Need more data for patterns') : `
       ${_heatmapGrid(hm)}
       <div class="insight-sub" style="margin-top:var(--space-3)" aria-live="polite" id="heatmap-a11y">
-        ${_heatmapA11y(hm)}
+        ${_heatmapA11y(hm)}${tzLabel ? ` · Timezone: ${_esc(hm.timeZone)}` : ''}
       </div>
     `
   );

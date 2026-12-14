@@ -386,3 +386,166 @@
   .gauge-pct { font-size: 3.5rem; }
   .takeover-pct { font-size: 5rem; }
 }
+
+/* ── Multi-device quick overview strip ───────────────────────── */
+.multi-device-strip {
+  display: flex;
+  gap: var(--space-2);
+  overflow-x: auto;
+  padding-bottom: var(--space-2);
+  margin-bottom: var(--space-2);
+  scrollbar-width: none;
+}
+.multi-device-strip::-webkit-scrollbar { display: none; }
+
+.multi-dev-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 12px;
+  border-radius: var(--radius-full, 999px);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-secondary);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s, color 0.15s;
+}
+.multi-dev-pill:hover { border-color: var(--border-strong); color: var(--text-primary); }
+.multi-dev-pill.active {
+  background: var(--c-info-dim);
+  border-color: var(--c-info);
+  color: var(--text-primary);
+}
+.multi-dev-dot {
+  width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0;
+}
+.multi-dev-dot.dot-online  { background: var(--c-ok); }
+.multi-dev-dot.dot-stale   { background: var(--c-warning); }
+.multi-dev-dot.dot-maint   { background: var(--c-info); }
+.multi-dev-dot.dot-offline { background: var(--c-unknown); }
+.multi-dev-pct { color: var(--text-primary); font-weight: 700; }
+
+/* ── Maintenance banner & preset modal ───────────────────────── */
+.maintenance-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  margin-bottom: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--c-info-dim);
+  border: 1px solid var(--c-info);
+  color: var(--text-primary);
+  font-size: var(--text-sm);
+}
+
+.maint-preset-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-2);
+}
+
+/* ── System health telemetry card ────────────────────────────── */
+.telem-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: var(--space-3);
+}
+.telem-metric-head {
+  display: flex;
+  justify-content: space-between;
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
+  margin-bottom: 5px;
+}
+.telem-metric-head strong { color: var(--text-primary); }
+.telem-bar-track {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--bg-elevated);
+  overflow: hidden;
+}
+.telem-bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.35s ease;
+}
+.telem-watched {
+  margin-top: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border-subtle);
+}
+.telem-watched-lbl {
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+  margin-bottom: var(--space-2);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.telem-watched-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+/* ── Devices page battery bar & OS tabs ──────────────────────── */
+.device-card-active {
+  border-color: var(--c-info) !important;
+}
+.device-bat-bar-track {
+  height: 5px;
+  border-radius: 999px;
+  background: var(--bg-elevated);
+  overflow: hidden;
+  margin: var(--space-2) 0 var(--space-3);
+}
+.device-bat-bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.35s ease;
+}
+.os-tabs {
+  display: inline-flex;
+  gap: var(--space-1);
+}
+
+/* ── Pre-travel readiness check (Away Mode) ──────────────────── */
+.away-summary {
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  margin-bottom: var(--space-3);
+}
+.away-summary.away-ready {
+  background: var(--c-ok-dim);
+  color: var(--c-ok);
+  border: 1px solid var(--c-ok);
+}
+.away-summary.away-warn {
+  background: var(--c-warning-dim);
+  color: var(--c-warning);
+  border: 1px solid var(--c-warning);
+}
+.away-checks-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.away-check-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--bg-elevated);
+}
+.away-check-icon { font-size: 1rem; flex-shrink: 0; }
+.away-check-body { flex: 1; min-width: 0; }
+.away-check-title { font-size: var(--text-sm); font-weight: 600; color: var(--text-primary); }
+.away-check-detail { font-size: var(--text-xs); color: var(--text-secondary); }

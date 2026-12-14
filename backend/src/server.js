@@ -4,6 +4,7 @@ import { bootstrapOwner } from './services/ownerBootstrap.js';
 import { startRollupJob } from './services/rollupJob.js';
 import { startOfflineWatcher } from './services/offlineWatcher.js';
 import { startCriticalRepeatJob } from './services/criticalRepeatJob.js';
+import { startWeeklyDigestJob } from './services/weeklyDigestJob.js';
 import { registry as notifierRegistry } from './services/notifier/index.js';
 import { InAppNotifier }    from './services/notifier/inApp.js';
 import { WebPushNotifier, initVapid, cleanupDeadSubscriptions } from './services/notifier/webPush.js';
@@ -39,6 +40,7 @@ async function start() {
   intervals.push(startOfflineWatcher());
   intervals.push(startCriticalRepeatJob());
   intervals.push(startRollupJob());
+  intervals.push(startWeeklyDigestJob());
 
   // ── Start HTTP server ─────────────────────────────────────────────────────
   server = app.listen(config.port, () => {

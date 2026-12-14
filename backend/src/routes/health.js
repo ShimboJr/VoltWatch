@@ -23,12 +23,12 @@ router.get('/', async (req, res) => {
     try {
       // Import lazily to avoid circular deps and to keep cold-start fast
       const { Reading } = await import('../models/Reading.js');
-      const last = await Reading.findOne({}).sort({ createdAt: -1 }).select('createdAt').lean();
-      if (last) {
-        lastReadingAt = last.createdAt.toISOString();
+      const last = await Reading.findOne({}).sort({ serverTime: -1 }).select('serverTime').lean();
+      if (last?.serverTime) {
+        lastReadingAt = last.serverTime.toISOString();
         // Warn if no reading in the last 10 minutes (configurable via DEAD_MAN_SEC env)
         const deadManSec = parseInt(process.env.DEAD_MAN_SEC || '600', 10);
-        deadManWarning = (Date.now() - last.createdAt.getTime()) > deadManSec * 1000;
+        deadManWarning = (Date.now() - last.serverTime.getTime()) > deadManSec * 1000;
       }
     } catch {
       // Non-fatal — don't fail health check if Reading query errors

@@ -9,6 +9,7 @@ import { Reading } from '../models/Reading.js';
 import { ReadingRollup } from '../models/ReadingRollup.js';
 import { PowerEvent } from '../models/PowerEvent.js';
 import { Alert } from '../models/Alert.js';
+import { sendDigestForUser } from '../services/weeklyDigestJob.js';
 
 const router = Router();
 router.use(requireAuth);
@@ -18,7 +19,7 @@ router.use(requireAuth);
 // ─────────────────────────────────────────────────────────────────────────────
 
 /** Keys whose changes cause the agent config version to bump. */
-const AGENT_RELEVANT_KEYS = ['intervalSec', 'offlineAfterSec', 'staleAfterSec'];
+const AGENT_RELEVANT_KEYS = ['intervalSec', 'offlineAfterSec', 'staleAfterSec', 'watchedProcesses'];
 
 const settingsSchema = z
   .object({
@@ -47,6 +48,7 @@ const settingsSchema = z
     intervalSec: z.number().int().min(30).max(60).optional(),
     mt5Alert: z.boolean().optional(),
     mt5DebounceSec: z.number().int().min(0).max(3600).optional(),
+    watchedProcesses: z.array(z.string().min(1).max(80).trim()).min(1).max(20).optional(),
     quietHours: z
       .object({
         enabled: z.boolean(),
@@ -61,6 +63,7 @@ const settingsSchema = z
     theme: z.enum(['dark', 'light', 'amoled']).optional(),
     timeZone: z.string().min(1).max(100).optional(),
     retentionDays: z.number().int().min(7).max(365).optional(),
+    weeklyDigestEnabled: z.boolean().optional(),
   })
   .strict();
 
@@ -90,7 +93,7 @@ router.put('/', validate(settingsSchema), async (req, res, next) => {
 
     // Bump configVersion if any agent-relevant key changes
     const agentChanged = AGENT_RELEVANT_KEYS.some(
-      (k) => incoming[k] !== undefined && incoming[k] !== prevSettings[k],
+      (k) => incoming[k] !== undefined && JSON.stringify(incoming[k]) !== JSON.stringify(prevSettings[k]),
     );
 
     const newSettings = { ...prevSettings, ...incoming };
@@ -103,6 +106,17 @@ router.put('/', validate(settingsSchema), async (req, res, next) => {
     await user.save();
 
     res.json({ settings: user.settings });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// ── POST /api/v1/settings/digest/send-now ────────────────────────────────────
+// Immediately generate and email a 7-day Power & Uptime Digest to the user.
+router.post('/digest/send-now', async (req, res, next) => {
+  try {
+    const result = await sendDigestForUser(req.userId, { manual: true });
+    res.json({ ok: true, ...result });
   } catch (err) {
     next(err);
   }

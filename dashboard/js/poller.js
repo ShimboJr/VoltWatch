@@ -69,7 +69,38 @@ function _startSSE() {
   _sse.addEventListener('status', (e) => {
     try {
       const data = JSON.parse(e.data);
-      _handleData(data);
+      // Backend emits a flat status object { deviceId, deviceStatus, latestReading, ... }
+      const statusObj = data?.status ? data.status : data;
+      const incomingId = statusObj?.deviceId;
+
+      // Keep the multi-device list in sync for live device overview cards/pills
+      if (incomingId && statusObj?.latestReading) {
+        const list = store.get('devices') || [];
+        if (list.some(d => String(d._id) === String(incomingId))) {
+          store.set('devices', list.map(d =>
+            String(d._id) === String(incomingId)
+              ? { ...d, lastSeenAt: statusObj.lastSeenAt, latestReading: statusObj.latestReading, plannedStopUntil: statusObj.plannedStopUntil }
+              : d
+          ));
+        }
+      }
+
+      // Only overwrite the active Live status if this frame is for the selected device
+      if (!incomingId || String(incomingId) === String(_deviceId)) {
+        // Preserve trend predictions from the previous poll if the SSE status omitted them
+        const prev = store.get('status');
+        const merged = prev && String(prev.deviceId) === String(incomingId) && statusObj.trendSecsLeft == null && statusObj.secsToFull == null
+          ? {
+              ...statusObj,
+              trendSecsLeft: prev.trendSecsLeft,
+              predictedEmptyAt: prev.predictedEmptyAt,
+              drainRatePctPerHour: prev.drainRatePctPerHour,
+              secsToFull: prev.secsToFull,
+              chargeRatePctPerHour: prev.chargeRatePctPerHour,
+            }
+          : statusObj;
+        _handleData({ status: merged, alerts: data?.alerts });
+      }
     } catch (err) {
       console.warn('[poller] SSE parse error', err);
     }
@@ -78,7 +109,20 @@ function _startSSE() {
   _sse.addEventListener('alert', (e) => {
     try {
       const data = JSON.parse(e.data);
-      _handleAlert(data);
+      // Backend emits { alert, device } (InAppNotifier / alerts routes) or flat alert
+      const alertObj = data?.alert ? data.alert : data;
+      if (alertObj?._id) _handleAlert(alertObj);
+    } catch { /* ignore */ }
+  });
+
+  _sse.addEventListener('alert-deleted', (e) => {
+    try {
+      const data = JSON.parse(e.data);
+      if (data?.alertId) {
+        const remaining = (store.get('alerts') || []).filter(a => String(a._id) !== String(data.alertId));
+        store.set('alerts', remaining);
+        store.set('unreadAlerts', remaining.filter(a => !a.acknowledgedAt).length);
+      }
     } catch { /* ignore */ }
   });
 
@@ -149,12 +193,13 @@ function _handleData({ status: s, alerts: a }) {
 function _handleAlert(alertData) {
   const current = store.get('alerts') || [];
   // Upsert
-  const idx = current.findIndex(a => a._id === alertData._id);
+  const idx = current.findIndex(a => String(a._id) === String(alertData._id));
   const updated = idx >= 0
     ? current.map((a, i) => i === idx ? alertData : a)
     : [alertData, ...current];
-  store.set('alerts', updated.filter(a => !a.acknowledgedAt || a.active));
-  store.set('unreadAlerts', updated.filter(a => !a.acknowledgedAt).length);
+  const activeOnly = updated.filter(a => a.state === 'active' || (!a.acknowledgedAt && a.state !== 'resolved'));
+  store.set('alerts', activeOnly);
+  store.set('unreadAlerts', activeOnly.filter(a => !a.acknowledgedAt).length);
 }
 
 // ── Visibility handling ───────────────────────────────────────
@@ -219,7 +264,6 @@ export const poller = {
   },
 
   refresh() {
-    if (_mode === 'live' && _sse) return; // SSE handles updates
     _schedulePoll(0);
   },
 
