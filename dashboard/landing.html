@@ -439,7 +439,7 @@
         <div class="terminal-body mono">
           <pre id="os-cmd-output"># Pair &amp; start VoltWatch Agent on Windows
 .\VoltWatchAgent.exe `
-  --api https://sjrvoltwatch.vercel.app/api/v1 `
+  --api https://voltwatch-69ie.onrender.com/api/v1 `
   --token YOUR_DEVICE_TOKEN
 
 # Run built-in diagnostics anytime
@@ -768,15 +768,15 @@ document.querySelectorAll('[data-mock-dev]').forEach(btn => {
 // ── Cross-Platform Install Tabs ───────────────────────────────────────────────
 const OS_SNIPPETS = {
   win: {
-    cmd: `# Pair & start VoltWatch Agent on Windows\n.\\VoltWatchAgent.exe \`\n  --api https://sjrvoltwatch.vercel.app/api/v1 \`\n  --token YOUR_DEVICE_TOKEN\n\n# Run built-in diagnostics anytime\npython -m voltwatch_agent.main --doctor`,
+    cmd: `# Pair & start VoltWatch Agent on Windows\n.\\VoltWatchAgent.exe \`\n  --api https://voltwatch-69ie.onrender.com/api/v1 \`\n  --token YOUR_DEVICE_TOKEN\n\n# Run built-in diagnostics anytime\npython -m voltwatch_agent.main --doctor`,
     note: 'Native tray icon · Windows Credential Manager · Auto-start',
   },
   linux: {
-    cmd: `# Install deps & enable systemd user daemon on Linux\n./agent/install-linux.sh \\\n  --api https://sjrvoltwatch.vercel.app/api/v1 \\\n  --token YOUR_DEVICE_TOKEN\n\n# Check background daemon status\nsystemctl --user status voltwatch-agent.service`,
+    cmd: `# Install deps & enable systemd user daemon on Linux\n./agent/install-linux.sh \\\n  --api https://voltwatch-69ie.onrender.com/api/v1 \\\n  --token YOUR_DEVICE_TOKEN\n\n# Check background daemon status\nsystemctl --user status voltwatch-agent.service`,
     note: 'systemd --user daemon · /sys/class/power_supply fallback · flock guard',
   },
   mac: {
-    cmd: `# Install deps & register macOS LaunchAgent\n./agent/install-macos.sh \\\n  --api https://sjrvoltwatch.vercel.app/api/v1 \\\n  --token YOUR_DEVICE_TOKEN\n\n# Starts automatically at login via LaunchAgents`,
+    cmd: `# Install deps & register macOS LaunchAgent\n./agent/install-macos.sh \\\n  --api https://voltwatch-69ie.onrender.com/api/v1 \\\n  --token YOUR_DEVICE_TOKEN\n\n# Starts automatically at login via LaunchAgents`,
     note: 'LaunchAgent service · pmset -g batt fallback · Keychain support',
   },
 };

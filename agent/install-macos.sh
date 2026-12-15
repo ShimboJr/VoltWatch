@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # VoltWatch Agent — macOS installer & LaunchAgent setup
 # Usage:
-#   ./install-macos.sh --api https://sjrvoltwatch.vercel.app/api/v1 --token YOUR_DEVICE_TOKEN
+#   ./install-macos.sh --api https://voltwatch-69ie.onrender.com/api/v1 --token YOUR_DEVICE_TOKEN
 set -euo pipefail
 
 API_URL=""

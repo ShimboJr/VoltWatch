@@ -465,7 +465,7 @@ function _stopHeartbeatPoll() {
 function _renderInstallInstructions() {
   const el = document.getElementById('install-instructions-card');
   if (!el) return;
-  const apiBase = `${location.origin}/api/v1`;
+  const apiBase = 'https://voltwatch-69ie.onrender.com/api/v1';
   const tabs = {
     windows: [
       S.installStep1,
