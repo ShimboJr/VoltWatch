@@ -437,13 +437,14 @@
           <button class="copy-cmd-btn" id="copy-cmd-btn" aria-label="Copy install command">Copy</button>
         </div>
         <div class="terminal-body mono">
-          <pre id="os-cmd-output"># Pair &amp; start VoltWatch Agent on Windows
-.\VoltWatchAgent.exe `
+          <pre id="os-cmd-output"># Run VoltWatch Agent on Windows (from agent/ folder)
+pip install -r requirements.txt
+python -m voltwatch_agent.main `
   --api https://voltwatch-69ie.onrender.com/api/v1 `
   --token YOUR_DEVICE_TOKEN
 
-# Run built-in diagnostics anytime
-python -m voltwatch_agent.main --doctor</pre>
+# Optional: build standalone dist\VoltWatchAgent.exe
+.\build.bat</pre>
         </div>
         <div class="terminal-foot">
           <span class="tf-badge" id="os-foot-note">Native tray icon · Windows Credential Manager · Auto-start</span>
@@ -768,8 +769,8 @@ document.querySelectorAll('[data-mock-dev]').forEach(btn => {
 // ── Cross-Platform Install Tabs ───────────────────────────────────────────────
 const OS_SNIPPETS = {
   win: {
-    cmd: `# Pair & start VoltWatch Agent on Windows\n.\\VoltWatchAgent.exe \`\n  --api https://voltwatch-69ie.onrender.com/api/v1 \`\n  --token YOUR_DEVICE_TOKEN\n\n# Run built-in diagnostics anytime\npython -m voltwatch_agent.main --doctor`,
-    note: 'Native tray icon · Windows Credential Manager · Auto-start',
+    cmd: `# Run VoltWatch Agent on Windows (from agent/ folder)\npip install -r requirements.txt\npython -m voltwatch_agent.main \`\n  --api https://voltwatch-69ie.onrender.com/api/v1 \`\n  --token YOUR_DEVICE_TOKEN\n\n# Optional: build standalone dist\\VoltWatchAgent.exe\n.\\build.bat`,
+    note: 'Native tray icon · Windows Credential Manager · Optional standalone .exe via build.bat',
   },
   linux: {
     cmd: `# Install deps & enable systemd user daemon on Linux\n./agent/install-linux.sh \\\n  --api https://voltwatch-69ie.onrender.com/api/v1 \\\n  --token YOUR_DEVICE_TOKEN\n\n# Check background daemon status\nsystemctl --user status voltwatch-agent.service`,

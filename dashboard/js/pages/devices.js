@@ -468,11 +468,11 @@ function _renderInstallInstructions() {
   const apiBase = 'https://voltwatch-69ie.onrender.com/api/v1';
   const tabs = {
     windows: [
-      S.installStep1,
-      S.installStep2,
-      S.installStep3,
-      S.installStep4,
-      S.installStep5,
+      'Clone the repo (or download VoltWatchAgent.exe from GitHub Releases) and open the agent/ folder.',
+      'Install Python dependencies: pip install -r requirements.txt',
+      `Start & pair: python -m voltwatch_agent.main --api ${apiBase} --token YOUR_DEVICE_TOKEN`,
+      'Optional standalone exe: run build.bat inside agent/ to generate dist\\VoltWatchAgent.exe.',
+      'The VoltWatch icon will appear in your system tray — right-click to enable "Start with Windows".',
     ],
     linux: [
       'Clone the repo or copy the agent/ folder to your Linux machine.',
