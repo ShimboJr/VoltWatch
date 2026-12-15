@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VoltWatch — Battery Monitor for Your Trading Laptop</title>
-  <meta name="description" content="VoltWatch monitors your remote trading laptop's battery, MetaTrader 5 status, and power events in real-time. Get instant alerts before your laptop dies mid-trade." />
+  <title>VoltWatch — Real-Time Power &amp; Telemetry Monitor for Trading Rigs</title>
+  <meta name="description" content="Monitor battery runway, charging ETA, system health (CPU/RAM/Disk), watched trading apps, and outage heatmaps across Windows, Linux, and macOS — with instant lock-screen alerts." />
   <meta name="theme-color" content="#ffffff" id="meta-theme-color" />
 
   <!-- PWA: manifest + icons so the install prompt fires on the landing page too -->
@@ -15,18 +15,17 @@
   <meta name="apple-mobile-web-app-title" content="VoltWatch" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 
-  <!-- ⚡ Instant theme init — must run before CSS renders to prevent flash -->
+  <!-- Instant theme init — must run before CSS renders to prevent flash -->
   <script>
     (function () {
       var saved = localStorage.getItem('vw-landing-theme');
-      // Default to light on first visit; only honour a saved preference
       document.documentElement.setAttribute('data-theme', saved || 'light');
     })();
   </script>
 
   <!-- Open Graph -->
   <meta property="og:title" content="VoltWatch — Never Lose a Trade to a Dead Battery" />
-  <meta property="og:description" content="Real-time battery monitoring and alerts for remote trading laptops. Set up in 5 minutes. Free forever." />
+  <meta property="og:description" content="Real-time battery runway, system health, custom process watchlist, and instant push alerts across Windows, Linux, and macOS." />
   <meta property="og:type" content="website" />
   <meta property="og:image" content="https://sjrvoltwatch.vercel.app/icons/icon-512.png?v=2" />
 
@@ -37,7 +36,7 @@
   <!-- Google Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
 
   <link rel="stylesheet" href="landing.css" />
 </head>
@@ -45,63 +44,69 @@
 
 <!-- ── Navbar ─────────────────────────────────────────────────────────────── -->
 <header class="nav" id="nav">
-  <a class="nav-brand" href="/">
-    <img src="/icons/logo.svg" alt="" width="28" height="28" class="nav-brand-logo" aria-hidden="true" />
-    <span>VoltWatch</span>
-  </a>
-  <div class="nav-links">
-    <a href="#features">Features</a>
-    <a href="#how-it-works">How it works</a>
-    <a href="https://github.com/ShimboJr/VoltWatch" target="_blank" rel="noopener">GitHub</a>
-  </div>
-  <!-- Theme toggle + CTA buttons -->
-  <div class="nav-ctas">
-    <!-- Theme toggle: shows moon in light mode, sun in dark mode -->
-    <button class="theme-toggle" id="theme-toggle"
-            aria-label="Toggle colour theme" title="Toggle light / dark mode">
-      <!-- Sun icon (shown in dark mode → click to go light) -->
-      <svg class="icon-sun" width="18" height="18" viewBox="0 0 24 24" fill="none"
-           stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
-           aria-hidden="true">
-        <circle cx="12" cy="12" r="5"/>
-        <line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/>
-        <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/>
-        <line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/>
-        <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
-      </svg>
-      <!-- Moon icon (shown in light mode → click to go dark) -->
-      <svg class="icon-moon" width="18" height="18" viewBox="0 0 24 24" fill="none"
-           stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
-           aria-hidden="true">
-        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
-      </svg>
+  <div class="nav-inner">
+    <a class="nav-brand" href="/" aria-label="VoltWatch home">
+      <img src="/icons/logo.svg" alt="" width="28" height="28" class="nav-brand-logo" aria-hidden="true" />
+      <span class="nav-brand-text">VoltWatch</span>
+    </a>
+
+    <nav class="nav-links" aria-label="Primary navigation">
+      <a href="#features">Features</a>
+      <a href="#platforms">Platforms</a>
+      <a href="#alerts">Alerts</a>
+      <a href="#how-it-works">Setup</a>
+      <a href="https://github.com/ShimboJr/VoltWatch" target="_blank" rel="noopener">GitHub</a>
+    </nav>
+
+    <div class="nav-ctas">
+      <button class="theme-toggle" id="theme-toggle"
+              aria-label="Toggle colour theme" title="Toggle light / dark mode">
+        <svg class="icon-sun" width="17" height="17" viewBox="0 0 24 24" fill="none"
+             stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="5"/>
+          <line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/>
+          <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/>
+          <line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/>
+          <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
+        </svg>
+        <svg class="icon-moon" width="17" height="17" viewBox="0 0 24 24" fill="none"
+             stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+        </svg>
+      </button>
+      <a href="/app#/login" class="btn-nav-ghost">Sign in</a>
+      <a href="/app#/register" class="btn-nav-primary">Get started free</a>
+    </div>
+
+    <button class="nav-mobile-toggle" id="nav-toggle" aria-label="Open menu" aria-expanded="false">
+      <span></span><span></span><span></span>
     </button>
-    <a href="/app#/login" class="btn-nav-ghost">Sign in</a>
-    <a href="/app#/register" class="btn-nav-primary">Get started free</a>
   </div>
-  <button class="nav-mobile-toggle" id="nav-toggle" aria-label="Open menu" aria-expanded="false">
-    <span></span><span></span><span></span>
-  </button>
 </header>
 
 <!-- Mobile nav drawer -->
-<div class="nav-mobile-drawer" id="nav-drawer">
+<div class="nav-mobile-drawer" id="nav-drawer" aria-hidden="true">
   <a href="#features" class="drawer-link">Features</a>
-  <a href="#how-it-works" class="drawer-link">How it works</a>
+  <a href="#platforms" class="drawer-link">Platforms</a>
+  <a href="#alerts" class="drawer-link">Alerts</a>
+  <a href="#how-it-works" class="drawer-link">Setup</a>
   <a href="https://github.com/ShimboJr/VoltWatch" target="_blank" rel="noopener" class="drawer-link">GitHub</a>
   <a href="/app#/login" class="drawer-link">Sign in</a>
-  <a href="/app#/register" class="btn-drawer-primary">Get started free →</a>
+  <a href="/app#/register" class="btn-drawer-primary">Get started free &rarr;</a>
 </div>
 
 <!-- ── Hero ──────────────────────────────────────────────────────────────── -->
 <section class="hero" id="hero">
-  <div class="hero-glow" aria-hidden="true"></div>
+  <div class="hero-grid-bg" aria-hidden="true"></div>
+  <div class="hero-glow hero-glow-1" aria-hidden="true"></div>
   <div class="hero-glow hero-glow-2" aria-hidden="true"></div>
 
   <div class="container">
-    <div class="hero-badge">
-      <span class="badge-dot"></span>
-      Free &amp; open source · No credit card required
+    <div class="hero-pill">
+      <span class="pill-dot"></span>
+      <span>Windows · Linux · macOS</span>
+      <span class="pill-sep">·</span>
+      <span>Free &amp; Open Source</span>
     </div>
 
     <h1 class="hero-title">
@@ -110,91 +115,423 @@
     </h1>
 
     <p class="hero-sub">
-      VoltWatch monitors your remote trading laptop's battery, MetaTrader 5 status,
-      and power events in real-time — with instant alerts before anything goes wrong.
+      Real-time power telemetry, live battery runway, system health (CPU, RAM &amp; Disk),
+      and custom trading app monitoring — streamed to your phone with instant lock-screen alarms.
     </p>
 
     <div class="hero-ctas">
       <a href="/app#/register" class="btn-primary-lg">
         Start monitoring free
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
       </a>
-      <a href="#how-it-works" class="btn-ghost-lg">
-        See how it works
+      <a href="#features" class="btn-ghost-lg">
+        Explore features
       </a>
     </div>
 
-    <div class="hero-social-proof">
-      <div class="proof-item">
-        <span class="proof-num">~15s</span>
-        <span class="proof-label">backend wake time</span>
+    <div class="hero-metrics">
+      <div class="metric-item">
+        <span class="metric-num mono">SSE</span>
+        <span class="metric-label">instant live updates</span>
       </div>
-      <div class="proof-divider" aria-hidden="true"></div>
-      <div class="proof-item">
-        <span class="proof-num">&lt;5 min</span>
-        <span class="proof-label">to first alert</span>
+      <div class="metric-divider" aria-hidden="true"></div>
+      <div class="metric-item">
+        <span class="metric-num mono">3 OS</span>
+        <span class="metric-label">Win · Linux · macOS</span>
       </div>
-      <div class="proof-divider" aria-hidden="true"></div>
-      <div class="proof-item">
-        <span class="proof-num">100%</span>
-        <span class="proof-label">free forever</span>
+      <div class="metric-divider" aria-hidden="true"></div>
+      <div class="metric-item">
+        <span class="metric-num mono">&lt;5 min</span>
+        <span class="metric-label">to first alert</span>
+      </div>
+      <div class="metric-divider" aria-hidden="true"></div>
+      <div class="metric-item">
+        <span class="metric-num mono">100%</span>
+        <span class="metric-label">free &amp; private</span>
       </div>
     </div>
 
-    <div class="hero-screenshot">
-      <div class="screenshot-glow" aria-hidden="true"></div>
-      <div class="screenshot-frame">
-        <div class="screenshot-bar" aria-hidden="true">
-          <span class="bar-dot bar-red"></span>
-          <span class="bar-dot bar-yellow"></span>
-          <span class="bar-dot bar-green"></span>
-          <span class="bar-url">sjrvoltwatch.vercel.app/app</span>
+    <!-- Interactive Live Dashboard Preview -->
+    <div class="hero-preview-wrap">
+      <div class="preview-aura" aria-hidden="true"></div>
+      <div class="preview-window">
+        <div class="preview-chrome">
+          <div class="chrome-dots" aria-hidden="true">
+            <span class="dot-r"></span><span class="dot-y"></span><span class="dot-g"></span>
+          </div>
+          <div class="chrome-url mono">
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            sjrvoltwatch.vercel.app/app#/live
+          </div>
+          <div class="chrome-live-pill">
+            <span class="live-dot"></span>
+            <span>Live SSE</span>
+          </div>
         </div>
-        <img src="landing-hero.png" alt="VoltWatch dashboard showing battery at 73%, charging status, and live charts" class="screenshot-img" loading="eager" />
+
+        <div class="preview-body">
+          <!-- Interactive Multi-Device Strip -->
+          <div class="mock-device-strip" role="tablist" aria-label="Preview monitored devices">
+            <button class="mock-dev-pill active" data-mock-dev="win" role="tab" aria-selected="true">
+              <span class="mock-dot ok"></span>
+              <span>SJr Trading Rig</span>
+              <span class="mono mock-dev-pct">78%</span>
+            </button>
+            <button class="mock-dev-pill" data-mock-dev="mac" role="tab" aria-selected="false">
+              <span class="mock-dot charging"></span>
+              <span>MacBook Pro M3</span>
+              <span class="mono mock-dev-pct">86%</span>
+            </button>
+            <button class="mock-dev-pill" data-mock-dev="linux" role="tab" aria-selected="false">
+              <span class="mock-dot ok"></span>
+              <span>Kali Linux Node</span>
+              <span class="mono mock-dev-pct">100%</span>
+            </button>
+          </div>
+
+          <div class="mock-grid">
+            <!-- Left column: Ring Gauge + Status -->
+            <div class="mock-card mock-gauge-card">
+              <div class="mock-banner" id="mock-banner">SJr Trading Rig — On Battery</div>
+              <div class="mock-ring-wrap">
+                <svg class="mock-ring" viewBox="0 0 160 160" aria-hidden="true">
+                  <defs>
+                    <linearGradient id="mock-ring-grad" x1="0%" y1="100%" x2="100%" y2="0%">
+                      <stop offset="0%" stop-color="#3b82f6"/>
+                      <stop offset="55%" stop-color="#0ea5e9"/>
+                      <stop offset="100%" stop-color="#22c55e"/>
+                    </linearGradient>
+                  </defs>
+                  <circle cx="80" cy="80" r="64" fill="none" stroke="rgba(148,163,184,0.16)" stroke-width="12"/>
+                  <circle id="mock-ring-arc" cx="80" cy="80" r="64" fill="none" stroke="url(#mock-ring-grad)"
+                          stroke-width="12" stroke-linecap="round"
+                          stroke-dasharray="402.1" stroke-dashoffset="88.5"
+                          transform="rotate(-90 80 80)"/>
+                </svg>
+                <div class="mock-ring-center">
+                  <span class="mock-pct mono" id="mock-pct">78%</span>
+                  <span class="mock-state" id="mock-state">ON BATTERY</span>
+                </div>
+              </div>
+              <div class="mock-chips" id="mock-chips">
+                <span class="mchip warn">On Battery</span>
+                <span class="mchip ok">MT5 Running</span>
+                <span class="mchip neutral mono">38ms</span>
+              </div>
+            </div>
+
+            <!-- Right column: Runway/ETA + System Health + Watched Processes -->
+            <div class="mock-right">
+              <div class="mock-card">
+                <div class="mock-card-head">
+                  <span class="mock-card-title" id="mock-runway-title">LIVE RUNWAY</span>
+                  <span class="mock-tag ok" id="mock-runway-badge">Away Ready</span>
+                </div>
+                <div class="mock-runway-main">
+                  <span class="mock-runway-val mono" id="mock-runway-val">2h 42m</span>
+                  <span class="mock-runway-sub" id="mock-runway-sub">remaining (live trend)</span>
+                </div>
+                <div class="mock-runway-meta">
+                  <span id="mock-meta-left">Shutdown ~21:14</span>
+                  <span class="mono" id="mock-meta-right">-14.2% / hr</span>
+                </div>
+              </div>
+
+              <div class="mock-card">
+                <div class="mock-card-head">
+                  <span class="mock-card-title">SYSTEM HEALTH</span>
+                  <span class="mono mock-os-tag" id="mock-os-tag">Windows 11</span>
+                </div>
+                <div class="mock-bars">
+                  <div class="mock-bar-row">
+                    <div class="mock-bar-lbl"><span>CPU</span><span class="mono" id="mock-cpu-val">28%</span></div>
+                    <div class="mock-bar-track"><div class="mock-bar-fill" id="mock-cpu-bar" style="width:28%;background:#22c55e"></div></div>
+                  </div>
+                  <div class="mock-bar-row">
+                    <div class="mock-bar-lbl"><span>RAM</span><span class="mono" id="mock-ram-val">54%</span></div>
+                    <div class="mock-bar-track"><div class="mock-bar-fill" id="mock-ram-bar" style="width:54%;background:#38bdf8"></div></div>
+                  </div>
+                  <div class="mock-bar-row">
+                    <div class="mock-bar-lbl"><span>Disk</span><span class="mono" id="mock-disk-val">49%</span></div>
+                    <div class="mock-bar-track"><div class="mock-bar-fill" id="mock-disk-bar" style="width:49%;background:#3b82f6"></div></div>
+                  </div>
+                </div>
+                <div class="mock-procs" id="mock-procs">
+                  <span class="proc-chip on"><span class="pdot"></span>terminal64.exe</span>
+                  <span class="proc-chip on"><span class="pdot"></span>ctrader.exe</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   </div>
 </section>
 
-<!-- ── Features ──────────────────────────────────────────────────────────── -->
+<!-- ── Bento Features Showcase ────────────────────────────────────────────── -->
 <section class="features section" id="features">
   <div class="container">
     <div class="section-header">
-      <div class="section-badge">Features</div>
-      <h2 class="section-title">Everything you need. Nothing you don't.</h2>
-      <p class="section-sub">Built specifically for traders who need their laptop online and charged — always.</p>
+      <div class="section-badge">Capabilities</div>
+      <h2 class="section-title">Engineered for unattended trading rigs</h2>
+      <p class="section-sub">
+        Every metric, alert, and safety check you need to step away from your desk with total confidence.
+      </p>
     </div>
 
-    <div class="features-grid">
-      <div class="feature-card">
-        <div class="feature-icon">⚡</div>
-        <h3>Real-time monitoring</h3>
-        <p>Live battery percentage, charging state, AC connection, and MetaTrader 5 status updated every 30–60 seconds.</p>
+    <div class="bento-grid">
+      <!-- Wide Feature 1: Real-time SSE + Runway & Charging ETA -->
+      <article class="bento-card bento-wide reveal">
+        <div class="bento-icon-wrap blue">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
+          </svg>
+        </div>
+        <div class="bento-tag">Real-Time SSE</div>
+        <h3>Live Runway, Charging ETA &amp; Offline Diagnosis</h3>
+        <p>
+          Stream live status updates directly to your dashboard with Server-Sent Events.
+          Get linear-regression battery countdowns while draining, time-to-full estimates while charging,
+          and automatic root-cause diagnosis if a laptop goes silent.
+        </p>
+        <div class="bento-mini-pills">
+          <span class="mini-pill mono">Trend ETA</span>
+          <span class="mini-pill mono">Full-Charge ETA</span>
+          <span class="mini-pill mono">Offline Triage</span>
+        </div>
+      </article>
+
+      <!-- Wide Feature 2: System Health & Process Watchlist -->
+      <article class="bento-card bento-wide reveal">
+        <div class="bento-icon-wrap emerald">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/>
+            <line x1="9" y1="1" x2="9" y2="4"/><line x1="15" y1="1" x2="15" y2="4"/>
+            <line x1="9" y1="20" x2="9" y2="23"/><line x1="15" y1="20" x2="15" y2="23"/>
+            <line x1="20" y1="9" x2="23" y2="9"/><line x1="20" y1="14" x2="23" y2="14"/>
+            <line x1="1" y1="9" x2="4" y2="9"/><line x1="1" y1="14" x2="4" y2="14"/>
+          </svg>
+        </div>
+        <div class="bento-tag">Beyond Battery</div>
+        <h3>System Health Telemetry &amp; Custom Process Watchlist</h3>
+        <p>
+          Monitor live <strong>CPU, RAM, Disk usage, and network latency</strong> alongside any custom list
+          of executables — MT5, MT4, cTrader, NinjaTrader, Python bots, or AnyDesk — synced remotely to your agent from Settings.
+        </p>
+        <div class="bento-mini-pills">
+          <span class="mini-pill mono">CPU · RAM · Disk</span>
+          <span class="mini-pill mono">Latency (ms)</span>
+          <span class="mini-pill mono">20 Watched Apps</span>
+        </div>
+      </article>
+
+      <!-- Standard Card 3: Multi-Device Fleet -->
+      <article class="bento-card bento-third reveal">
+        <div class="bento-icon-wrap cyan">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/>
+          </svg>
+        </div>
+        <h3>Multi-Device Overview</h3>
+        <p>
+          Switch across all your laptops from a live status strip with real-time battery bars, online dots,
+          and auto-refreshing device cards.
+        </p>
+      </article>
+
+      <!-- Standard Card 4: Insights, Heatmap & Battery Health -->
+      <article class="bento-card bento-third reveal">
+        <div class="bento-icon-wrap amber">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M18 20V10"/><path d="M12 20V4"/><path d="M6 20v-6"/>
+          </svg>
+        </div>
+        <h3>Outage Heatmap &amp; Battery Wear</h3>
+        <p>
+          Explore 24h, 7d, and 30d analytics with a timezone-accurate 7&times;24 outage heatmap and automatic
+          battery degradation tracking across drain cycles.
+        </p>
+      </article>
+
+      <!-- Standard Card 5: Away Mode & Maintenance -->
+      <article class="bento-card bento-third reveal">
+        <div class="bento-icon-wrap purple">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/>
+          </svg>
+        </div>
+        <h3>Pre-Travel Check &amp; Maintenance</h3>
+        <p>
+          Run a 6-point interactive <strong>Away Readiness Check</strong> before leaving home, or mute alerts
+          with a one-tap timed Maintenance Window from mobile.
+        </p>
+      </article>
+
+      <!-- Wide-bottom Card 6: Weekly Digest -->
+      <article class="bento-card bento-half reveal">
+        <div class="bento-icon-wrap emerald">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/>
+            <polyline points="22,6 12,13 2,6"/>
+          </svg>
+        </div>
+        <h3>Weekly Power &amp; Uptime Digest</h3>
+        <p>
+          Opt into an automated 7-day email report summarizing power cuts, total time on battery, peak outage hours,
+          app uptime, and average drain rate — or trigger one on demand from Settings.
+        </p>
+      </article>
+
+      <!-- Wide-bottom Card 7: Privacy & Multi-User Isolation -->
+      <article class="bento-card bento-half reveal">
+        <div class="bento-icon-wrap blue">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+          </svg>
+        </div>
+        <h3>Strict Per-User Isolation &amp; Offline Resilience</h3>
+        <p>
+          End-to-end user-scoped devices, SSE streams, and push subscriptions. The agent buffers readings in a local
+          SQLite queue during internet drops and backfills seamlessly without false live alarms.
+        </p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- ── Cross-Platform Agent Showcase ──────────────────────────────────────── -->
+<section class="platforms section" id="platforms">
+  <div class="container">
+    <div class="platforms-layout">
+      <div class="platforms-copy">
+        <div class="section-badge">Cross-Platform Agent</div>
+        <h2 class="section-title left">First-class support on Windows, Linux &amp; macOS</h2>
+        <p class="section-sub left">
+          One lightweight Python agent that adapts natively to every machine in your setup —
+          with native OS battery fallbacks, login autostart, single-instance locking, and automatic offline backfill.
+        </p>
+        <ul class="platform-checks">
+          <li>
+            <span class="check-dot"></span>
+            <span><strong>Windows:</strong> System tray app, PyInstaller <code>.exe</code>, Win32_Battery fallback &amp; HKCU autostart</span>
+          </li>
+          <li>
+            <span class="check-dot"></span>
+            <span><strong>Linux:</strong> One-command <code>systemd --user</code> daemon &amp; <code>/sys/class/power_supply</code> fallback</span>
+          </li>
+          <li>
+            <span class="check-dot"></span>
+            <span><strong>macOS:</strong> Native <code>LaunchAgent</code> background service &amp; <code>pmset -g batt</code> fallback</span>
+          </li>
+        </ul>
       </div>
-      <div class="feature-card">
-        <div class="feature-icon">🔔</div>
-        <h3>Smart alerts</h3>
-        <p>Configurable low-battery thresholds (e.g. 80%, 50%, 20%), AC disconnect warnings, offline detection, and MT5 alerts.</p>
+
+      <div class="terminal-card reveal">
+        <div class="terminal-head">
+          <div class="os-switcher" role="tablist" aria-label="Agent install platforms">
+            <button class="os-tab active" data-os="win" role="tab" aria-selected="true">Windows</button>
+            <button class="os-tab" data-os="linux" role="tab" aria-selected="false">Linux</button>
+            <button class="os-tab" data-os="mac" role="tab" aria-selected="false">macOS</button>
+          </div>
+          <button class="copy-cmd-btn" id="copy-cmd-btn" aria-label="Copy install command">Copy</button>
+        </div>
+        <div class="terminal-body mono">
+          <pre id="os-cmd-output"># Pair &amp; start VoltWatch Agent on Windows
+.\VoltWatchAgent.exe `
+  --api https://sjrvoltwatch.vercel.app/api/v1 `
+  --token YOUR_DEVICE_TOKEN
+
+# Run built-in diagnostics anytime
+python -m voltwatch_agent.main --doctor</pre>
+        </div>
+        <div class="terminal-foot">
+          <span class="tf-badge" id="os-foot-note">Native tray icon · Windows Credential Manager · Auto-start</span>
+        </div>
       </div>
-      <div class="feature-card">
-        <div class="feature-icon">📱</div>
-        <h3>Push notifications</h3>
-        <p>Receive browser push notifications on any device — phone, tablet, or second laptop — even when the tab is closed.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ── Alerts & Alarm Showcase ────────────────────────────────────────────── -->
+<section class="alerts-showcase section" id="alerts">
+  <div class="container">
+    <div class="alerts-layout">
+      <div class="alerts-text">
+        <div class="section-badge">Alerting Engine</div>
+        <h2 class="section-title left">Alerts engineered to wake you up when it counts</h2>
+        <p class="section-sub left">
+          Quiet hours silence routine info notices overnight — but critical battery and lost-heartbeat
+          alarms always cut through to your phone's lock screen and full-screen takeover.
+        </p>
+
+        <ul class="alerts-list">
+          <li>
+            <span class="al-badge crit"></span>
+            <div>
+              <strong>Full-Screen Critical Takeover &amp; Repeat</strong>
+              <p>Flashing high-contrast alert with predicted shutdown time that repeats until acknowledged or power returns.</p>
+            </div>
+          </li>
+          <li>
+            <span class="al-badge warn"></span>
+            <div>
+              <strong>4 Selectable Synthesized Alarm Tones</strong>
+              <p>Pick Emergency Siren, Radar Pulse, Urgent Beep, or Harmonic Chime — with live preview and volume slider.</p>
+            </div>
+          </li>
+          <li>
+            <span class="al-badge info"></span>
+            <div>
+              <strong>Actionable Lock-Screen Web Push</strong>
+              <p>Acknowledge or snooze for 10 minutes straight from your Android/iOS notification shade — no tab required.</p>
+            </div>
+          </li>
+        </ul>
+
+        <div class="tone-preview-bar">
+          <span class="tone-lbl">Try alarm tones:</span>
+          <button class="tone-pill" data-preview-tone="siren" type="button">&#9654; Siren</button>
+          <button class="tone-pill" data-preview-tone="pulse" type="button">&#9654; Pulse</button>
+          <button class="tone-pill" data-preview-tone="beep" type="button">&#9654; Beep</button>
+          <button class="tone-pill" data-preview-tone="chime" type="button">&#9654; Chime</button>
+        </div>
       </div>
-      <div class="feature-card">
-        <div class="feature-icon">📊</div>
-        <h3>History &amp; insights</h3>
-        <p>Battery history charts, AC cycle analysis, uptime tracking, and rollup insights across 24h, 7d, or 30d windows.</p>
-      </div>
-      <div class="feature-card">
-        <div class="feature-icon">🌙</div>
-        <h3>Quiet hours</h3>
-        <p>Set a quiet window so alerts don't wake you at 3am — unless it's a critical battery level that can't wait.</p>
-      </div>
-      <div class="feature-card">
-        <div class="feature-icon">🔒</div>
-        <h3>Per-user isolation</h3>
-        <p>Full multi-user support — each account sees only their own devices, data, and alert history. Nothing shared.</p>
+
+      <div class="alerts-demo" aria-hidden="true">
+        <!-- Push notification mockup -->
+        <div class="push-mock reveal">
+          <div class="push-mock-top">
+            <img src="/icons/favicon.svg" alt="" width="20" height="20" class="push-mock-icon" />
+            <span class="push-mock-app">VoltWatch</span>
+            <span class="push-mock-domain">sjrvoltwatch.vercel.app</span>
+            <span class="push-mock-time">now</span>
+          </div>
+          <div class="push-mock-title">CRITICAL &mdash; SJr Trading Rig</div>
+          <div class="push-mock-body">Battery is at 15%. Predicted shutdown in 24m. MT5 is running. Take immediate action.</div>
+          <div class="push-mock-actions">
+            <span>&#10003; Acknowledge</span>
+            <span>&#9208; Snooze 10m</span>
+          </div>
+        </div>
+
+        <div class="alert-card alert-high reveal">
+          <div class="alert-header">
+            <span class="alert-sev sev-high">Warning · AC Disconnected</span>
+            <span class="alert-time mono">2m ago</span>
+          </div>
+          <div class="alert-title">Laptop switched to battery power</div>
+          <div class="alert-body">Current charge 89% &middot; Live runway 3h 15m &middot; terminal64.exe running.</div>
+        </div>
+
+        <div class="alert-card alert-maint reveal">
+          <div class="alert-header">
+            <span class="alert-sev sev-info">Info · Maintenance Window</span>
+            <span class="alert-time mono">Muted 30m</span>
+          </div>
+          <div class="alert-title">Planned maintenance active on Kali Linux Node</div>
+          <div class="alert-body">Offline alerts suppressed while system reboots remotely.</div>
+        </div>
       </div>
     </div>
   </div>
@@ -204,87 +541,26 @@
 <section class="how-it-works section" id="how-it-works">
   <div class="container">
     <div class="section-header">
-      <div class="section-badge">Setup</div>
-      <h2 class="section-title">Up and running in 5 minutes</h2>
-      <p class="section-sub">No servers to manage. No complex config. Just install the agent and you're done.</p>
+      <div class="section-badge">Quick Setup</div>
+      <h2 class="section-title">From zero to live alerts in 3 steps</h2>
+      <p class="section-sub">No servers to maintain. Install the PWA on your phone, drop the agent on your laptop, and go.</p>
     </div>
 
-    <div class="steps">
-      <div class="step">
-        <div class="step-num" aria-hidden="true">1</div>
-        <div class="step-content">
-          <h3>Create your account</h3>
-          <p>Register with your email — no credit card needed. Verify your address and sign in to your personal dashboard.</p>
-        </div>
-        <div class="step-icon" aria-hidden="true">🖥️</div>
+    <div class="steps-grid">
+      <div class="step-card reveal">
+        <div class="step-num mono">01</div>
+        <h3>Create your account</h3>
+        <p>Sign up free in seconds, verify your email, and install VoltWatch as a native-feel PWA on your phone or desktop.</p>
       </div>
-      <div class="step-connector" aria-hidden="true"></div>
-      <div class="step">
-        <div class="step-num" aria-hidden="true">2</div>
-        <div class="step-content">
-          <h3>Add your laptop</h3>
-          <p>Go to the Devices page, create a new device, and copy the auto-generated secret token. It's shown once — keep it safe.</p>
-        </div>
-        <div class="step-icon" aria-hidden="true">💻</div>
+      <div class="step-card reveal">
+        <div class="step-num mono">02</div>
+        <h3>Generate a device token</h3>
+        <p>Add your Windows, Linux, or macOS machine in the Devices wizard. Your secret bearer token is hashed with SHA-256.</p>
       </div>
-      <div class="step-connector" aria-hidden="true"></div>
-      <div class="step">
-        <div class="step-num" aria-hidden="true">3</div>
-        <div class="step-content">
-          <h3>Install the Python agent</h3>
-          <p>Run the lightweight Python agent on your trading laptop. It reads battery data and sends heartbeats to VoltWatch every 30s.</p>
-        </div>
-        <div class="step-icon" aria-hidden="true">⚡</div>
-      </div>
-    </div>
-
-    <div class="steps-cta">
-      <a href="/app#/register" class="btn-primary-lg">Get started now</a>
-    </div>
-  </div>
-</section>
-
-<!-- ── Alerts showcase ─────────────────────────────────────────────────────── -->
-<section class="alerts-showcase section" id="alerts">
-  <div class="container">
-    <div class="alerts-layout">
-      <div class="alerts-text">
-        <div class="section-badge">Alerts</div>
-        <h2 class="section-title">Know before it's too late</h2>
-        <p class="section-sub" style="text-align:left">VoltWatch watches your laptop so you don't have to. The moment something changes, you'll know about it — wherever you are.</p>
-        <ul class="alerts-list">
-          <li><span class="al-icon">🔴</span><div><strong>Critical battery</strong><br/>Full-screen takeover when battery hits critical level</div></li>
-          <li><span class="al-icon">🟠</span><div><strong>AC disconnected</strong><br/>Instant alert the moment your charger is unplugged</div></li>
-          <li><span class="al-icon">🟡</span><div><strong>Heartbeat lost</strong><br/>Notified when your laptop goes offline unexpectedly</div></li>
-          <li><span class="al-icon">📈</span><div><strong>MT5 stopped</strong><br/>Alert when MetaTrader 5 closes or crashes</div></li>
-        </ul>
-        <a href="/app#/register" class="btn-primary-lg" style="margin-top:var(--space-4);display:inline-flex">Enable alerts →</a>
-      </div>
-      <div class="alerts-demo" aria-hidden="true">
-        <div class="alert-card alert-critical">
-          <div class="alert-header">
-            <span class="alert-sev sev-critical">🔴 Critical</span>
-            <span class="alert-time">just now</span>
-          </div>
-          <div class="alert-title">Battery at 15%</div>
-          <div class="alert-body">Trading Laptop is running critically low on battery. Connect charger immediately.</div>
-        </div>
-        <div class="alert-card alert-high">
-          <div class="alert-header">
-            <span class="alert-sev sev-high">🟠 High</span>
-            <span class="alert-time">2 min ago</span>
-          </div>
-          <div class="alert-title">AC power disconnected</div>
-          <div class="alert-body">Trading Laptop is now running on battery. Battery at 89%.</div>
-        </div>
-        <div class="alert-card alert-medium">
-          <div class="alert-header">
-            <span class="alert-sev sev-medium">🟡 Medium</span>
-            <span class="alert-time">15 min ago</span>
-          </div>
-          <div class="alert-title">Battery below 50%</div>
-          <div class="alert-body">Trading Laptop battery has dropped below the 50% threshold.</div>
-        </div>
+      <div class="step-card reveal">
+        <div class="step-num mono">03</div>
+        <h3>Run the agent &amp; arm alerts</h3>
+        <p>Start the agent once, run the interactive Pre-Travel Check, and watch live battery, CPU, RAM, and trading apps anywhere.</p>
       </div>
     </div>
   </div>
@@ -293,14 +569,17 @@
 <!-- ── Final CTA ──────────────────────────────────────────────────────────── -->
 <section class="final-cta section">
   <div class="container">
-    <div class="cta-card">
+    <div class="cta-card reveal">
       <div class="cta-glow" aria-hidden="true"></div>
-      <h2 class="cta-title">Start monitoring in 5 minutes</h2>
-      <p class="cta-sub">It's free, open source, and takes less than 5 minutes to set up. Your first alert could save your next trade.</p>
+      <img src="/icons/favicon.svg" alt="" width="56" height="56" class="cta-logo" aria-hidden="true" />
+      <h2 class="cta-title">Protect your next trading session</h2>
+      <p class="cta-sub">
+        Free, open source, and built for real-world power cuts. Set up your first laptop in under 5 minutes.
+      </p>
       <div class="cta-actions">
         <a href="/app#/register" class="btn-primary-xl">Create free account</a>
         <a href="https://github.com/ShimboJr/VoltWatch" target="_blank" rel="noopener" class="btn-ghost-xl">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/></svg>
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/></svg>
           View on GitHub
         </a>
       </div>
@@ -317,15 +596,21 @@
           <img src="/icons/logo.svg" alt="" width="24" height="24" class="footer-brand-logo" aria-hidden="true" />
           <span>VoltWatch</span>
         </a>
-        <p>Battery monitor for remote trading laptops. Free &amp; open source forever.</p>
+        <p>Real-time battery, system health, and trading process telemetry for unattended laptops. Free &amp; open source forever.</p>
       </div>
       <div class="footer-links">
         <div class="footer-col">
           <div class="footer-col-title">Product</div>
           <a href="#features">Features</a>
-          <a href="#how-it-works">How it works</a>
-          <a href="/app#/register">Get started</a>
+          <a href="#platforms">Platforms</a>
+          <a href="#alerts">Alerts</a>
+          <a href="#how-it-works">Setup</a>
+        </div>
+        <div class="footer-col">
+          <div class="footer-col-title">App</div>
+          <a href="/app#/register">Create account</a>
           <a href="/app#/login">Sign in</a>
+          <a href="/app#/live">Open dashboard</a>
         </div>
         <div class="footer-col">
           <div class="footer-col-title">Resources</div>
@@ -336,23 +621,23 @@
       </div>
     </div>
     <div class="footer-bottom">
-      <span>© 2026 VoltWatch. MIT License.</span>
-      <span>Made with ⚡ for traders.</span>
+      <span>&copy; 2026 VoltWatch. MIT License.</span>
+      <span>Built for unattended Windows, Linux &amp; macOS trading rigs.</span>
     </div>
   </div>
 </footer>
 
 <script>
 // ── Theme management ──────────────────────────────────────────────────────────
-const THEME_KEY    = 'vw-landing-theme';
-const LIGHT        = 'light';
-const DARK         = 'dark';
-const metaColor    = document.getElementById('meta-theme-color');
-const themeToggle  = document.getElementById('theme-toggle');
+const THEME_KEY   = 'vw-landing-theme';
+const LIGHT       = 'light';
+const DARK        = 'dark';
+const metaColor   = document.getElementById('meta-theme-color');
+const themeToggle = document.getElementById('theme-toggle');
 
 function applyTheme(theme) {
   document.documentElement.setAttribute('data-theme', theme);
-  metaColor.setAttribute('content', theme === DARK ? '#0d1117' : '#ffffff');
+  metaColor.setAttribute('content', theme === DARK ? '#060a13' : '#ffffff');
   themeToggle.setAttribute('aria-label',
     theme === DARK ? 'Switch to light mode' : 'Switch to dark mode');
 }
@@ -361,16 +646,14 @@ themeToggle.addEventListener('click', () => {
   const current = document.documentElement.getAttribute('data-theme') || LIGHT;
   const next    = current === DARK ? LIGHT : DARK;
   applyTheme(next);
-  try { localStorage.setItem(THEME_KEY, next); } catch (_) { /* incognito */ }
+  try { localStorage.setItem(THEME_KEY, next); } catch (_) {}
 });
-
-// Apply correct aria-label on load (theme was already set by the head script)
 applyTheme(document.documentElement.getAttribute('data-theme') || LIGHT);
 
 // ── Sticky nav scroll effect ──────────────────────────────────────────────────
 const nav = document.getElementById('nav');
 window.addEventListener('scroll', () => {
-  nav.classList.toggle('nav-scrolled', window.scrollY > 20);
+  nav.classList.toggle('nav-scrolled', window.scrollY > 16);
 }, { passive: true });
 
 // ── Mobile menu toggle ────────────────────────────────────────────────────────
@@ -379,15 +662,199 @@ const drawer = document.getElementById('nav-drawer');
 toggle.addEventListener('click', () => {
   const open = drawer.classList.toggle('open');
   toggle.setAttribute('aria-expanded', String(open));
+  drawer.setAttribute('aria-hidden', String(!open));
 });
 drawer.querySelectorAll('a').forEach(a => {
   a.addEventListener('click', () => {
     drawer.classList.remove('open');
     toggle.setAttribute('aria-expanded', 'false');
+    drawer.setAttribute('aria-hidden', 'true');
   });
 });
 
-// ── Animate-on-scroll (Intersection Observer) ─────────────────────────────────
+// ── Interactive Hero Device Switcher ──────────────────────────────────────────
+const MOCK_DEVICES = {
+  win: {
+    banner: 'SJr Trading Rig — On Battery',
+    pct: 78, state: 'ON BATTERY', os: 'Windows 11',
+    chips: [
+      { cls: 'warn', text: 'On Battery' },
+      { cls: 'ok',   text: 'MT5 Running' },
+      { cls: 'neutral mono', text: '38ms' },
+    ],
+    runwayTitle: 'LIVE RUNWAY', runwayBadge: 'Away Ready',
+    runwayVal: '2h 42m', runwaySub: 'remaining (live trend)',
+    metaLeft: 'Shutdown ~21:14', metaRight: '-14.2% / hr',
+    cpu: 28, ram: 54, disk: 49,
+    procs: [
+      { name: 'terminal64.exe', on: true },
+      { name: 'ctrader.exe', on: true },
+    ],
+  },
+  mac: {
+    banner: 'MacBook Pro M3 — Charging',
+    pct: 86, state: 'CHARGING', os: 'macOS Sequoia',
+    chips: [
+      { cls: 'info', text: 'Charging' },
+      { cls: 'ok',   text: 'Apps Running' },
+      { cls: 'neutral mono', text: '29ms' },
+    ],
+    runwayTitle: 'CHARGING ETA', runwayBadge: 'AC Power',
+    runwayVal: 'Full in 24m', runwaySub: 'estimated full at 18:52',
+    metaLeft: 'Actively charging', metaRight: '+34.0% / hr',
+    cpu: 19, ram: 47, disk: 61,
+    procs: [
+      { name: 'python-bot', on: true },
+      { name: 'TradingView', on: true },
+    ],
+  },
+  linux: {
+    banner: 'Kali Linux Node — Plugged In',
+    pct: 100, state: 'AC CONNECTED', os: 'Kali Linux',
+    chips: [
+      { cls: 'ok', text: 'AC On' },
+      { cls: 'ok', text: 'Apps Running' },
+      { cls: 'neutral mono', text: '44ms' },
+    ],
+    runwayTitle: 'BATTERY HEALTH', runwayBadge: 'Stable',
+    runwayVal: '100% Ready', runwaySub: 'healthy drain rate (-11.8%/h)',
+    metaLeft: '7d uptime 99.6%', metaRight: '0 cuts / 24h',
+    cpu: 12, ram: 36, disk: 42,
+    procs: [
+      { name: 'node-ea', on: true },
+      { name: 'rustdesk', on: true },
+    ],
+  },
+};
+
+function renderMockDevice(key) {
+  const d = MOCK_DEVICES[key];
+  if (!d) return;
+  const circ = 402.1;
+  document.getElementById('mock-banner').textContent = d.banner;
+  document.getElementById('mock-pct').textContent = d.pct + '%';
+  document.getElementById('mock-state').textContent = d.state;
+  document.getElementById('mock-ring-arc').setAttribute('stroke-dashoffset', String((circ * (1 - d.pct / 100)).toFixed(1)));
+  document.getElementById('mock-chips').innerHTML = d.chips.map(c => `<span class="mchip ${c.cls}">${c.text}</span>`).join('');
+  document.getElementById('mock-runway-title').textContent = d.runwayTitle;
+  document.getElementById('mock-runway-badge').textContent = d.runwayBadge;
+  document.getElementById('mock-runway-val').textContent = d.runwayVal;
+  document.getElementById('mock-runway-sub').textContent = d.runwaySub;
+  document.getElementById('mock-meta-left').textContent = d.metaLeft;
+  document.getElementById('mock-meta-right').textContent = d.metaRight;
+  document.getElementById('mock-os-tag').textContent = d.os;
+  document.getElementById('mock-cpu-val').textContent = d.cpu + '%';
+  document.getElementById('mock-cpu-bar').style.width = d.cpu + '%';
+  document.getElementById('mock-ram-val').textContent = d.ram + '%';
+  document.getElementById('mock-ram-bar').style.width = d.ram + '%';
+  document.getElementById('mock-disk-val').textContent = d.disk + '%';
+  document.getElementById('mock-disk-bar').style.width = d.disk + '%';
+  document.getElementById('mock-procs').innerHTML = d.procs
+    .map(p => `<span class="proc-chip ${p.on ? 'on' : ''}"><span class="pdot"></span>${p.name}</span>`)
+    .join('');
+}
+
+document.querySelectorAll('[data-mock-dev]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('[data-mock-dev]').forEach(b => {
+      const active = b === btn;
+      b.classList.toggle('active', active);
+      b.setAttribute('aria-selected', String(active));
+    });
+    renderMockDevice(btn.dataset.mockDev);
+  });
+});
+
+// ── Cross-Platform Install Tabs ───────────────────────────────────────────────
+const OS_SNIPPETS = {
+  win: {
+    cmd: `# Pair & start VoltWatch Agent on Windows\n.\\VoltWatchAgent.exe \`\n  --api https://sjrvoltwatch.vercel.app/api/v1 \`\n  --token YOUR_DEVICE_TOKEN\n\n# Run built-in diagnostics anytime\npython -m voltwatch_agent.main --doctor`,
+    note: 'Native tray icon · Windows Credential Manager · Auto-start',
+  },
+  linux: {
+    cmd: `# Install deps & enable systemd user daemon on Linux\n./agent/install-linux.sh \\\n  --api https://sjrvoltwatch.vercel.app/api/v1 \\\n  --token YOUR_DEVICE_TOKEN\n\n# Check background daemon status\nsystemctl --user status voltwatch-agent.service`,
+    note: 'systemd --user daemon · /sys/class/power_supply fallback · flock guard',
+  },
+  mac: {
+    cmd: `# Install deps & register macOS LaunchAgent\n./agent/install-macos.sh \\\n  --api https://sjrvoltwatch.vercel.app/api/v1 \\\n  --token YOUR_DEVICE_TOKEN\n\n# Starts automatically at login via LaunchAgents`,
+    note: 'LaunchAgent service · pmset -g batt fallback · Keychain support',
+  },
+};
+
+let activeOsKey = 'win';
+document.querySelectorAll('[data-os]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    activeOsKey = btn.dataset.os;
+    document.querySelectorAll('[data-os]').forEach(b => {
+      const on = b === btn;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-selected', String(on));
+    });
+    document.getElementById('os-cmd-output').textContent = OS_SNIPPETS[activeOsKey].cmd;
+    document.getElementById('os-foot-note').textContent = OS_SNIPPETS[activeOsKey].note;
+  });
+});
+
+document.getElementById('copy-cmd-btn')?.addEventListener('click', async e => {
+  const btn = e.currentTarget;
+  try {
+    await navigator.clipboard.writeText(OS_SNIPPETS[activeOsKey].cmd);
+    btn.textContent = 'Copied!';
+    setTimeout(() => { btn.textContent = 'Copy'; }, 1800);
+  } catch (_) {}
+});
+
+// ── Interactive Alarm Tone Preview (Web Audio API) ────────────────────────────
+let _audioCtx = null;
+function playPreviewTone(kind) {
+  try {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return;
+    if (!_audioCtx) _audioCtx = new Ctx();
+    if (_audioCtx.state === 'suspended') _audioCtx.resume();
+    const tone = (freq, dur, type, gain, endFreq) => {
+      const now = _audioCtx.currentTime;
+      const g = _audioCtx.createGain();
+      g.gain.setValueAtTime(0.0001, now);
+      g.gain.linearRampToValueAtTime(gain, now + 0.015);
+      g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+      g.connect(_audioCtx.destination);
+      const osc = _audioCtx.createOscillator();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now);
+      if (endFreq) osc.frequency.linearRampToValueAtTime(endFreq, now + dur);
+      osc.connect(g);
+      osc.start(now);
+      osc.stop(now + dur);
+    };
+    if (kind === 'pulse') {
+      tone(980, 0.11, 'triangle', 0.28);
+      setTimeout(() => tone(980, 0.11, 'triangle', 0.28), 150);
+      setTimeout(() => tone(1320, 0.22, 'triangle', 0.32), 300);
+    } else if (kind === 'beep') {
+      tone(1046, 0.12, 'square', 0.18);
+      setTimeout(() => tone(1318, 0.12, 'square', 0.20), 160);
+      setTimeout(() => tone(1046, 0.16, 'square', 0.18), 320);
+    } else if (kind === 'chime') {
+      tone(587.3, 0.22, 'sine', 0.24);
+      setTimeout(() => tone(880, 0.24, 'sine', 0.26), 160);
+      setTimeout(() => tone(1174.6, 0.34, 'sine', 0.22), 320);
+    } else {
+      tone(680, 0.38, 'sawtooth', 0.18, 1180);
+      setTimeout(() => tone(1180, 0.38, 'sawtooth', 0.18, 680), 390);
+    }
+  } catch (_) {}
+}
+
+document.querySelectorAll('[data-preview-tone]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    playPreviewTone(btn.dataset.previewTone);
+    btn.classList.add('playing');
+    setTimeout(() => btn.classList.remove('playing'), 700);
+  });
+});
+
+// ── Scroll reveal animation ───────────────────────────────────────────────────
 const observer = new IntersectionObserver((entries) => {
   entries.forEach(e => {
     if (e.isIntersecting) {
@@ -395,8 +862,8 @@ const observer = new IntersectionObserver((entries) => {
       observer.unobserve(e.target);
     }
   });
-}, { threshold: 0.12 });
-document.querySelectorAll('.feature-card, .step, .alert-card').forEach(el => observer.observe(el));
+}, { threshold: 0.1 });
+document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
 
 // ── Service worker registration (required for PWA install prompt) ──────────────
 if ('serviceWorker' in navigator) {
