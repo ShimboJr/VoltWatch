@@ -425,6 +425,20 @@
             <span><strong>macOS:</strong> Native <code>LaunchAgent</code> background service &amp; <code>pmset -g batt</code> fallback</span>
           </li>
         </ul>
+        <div class="platform-downloads">
+          <a href="https://github.com/ShimboJr/VoltWatch/releases/latest/download/VoltWatchAgent.exe"
+             class="btn-primary-lg" download>
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+              <polyline points="7 10 12 15 17 10"/>
+              <line x1="12" y1="15" x2="12" y2="3"/>
+            </svg>
+            Download VoltWatchAgent.exe
+          </a>
+          <a href="https://github.com/ShimboJr/VoltWatch/releases" target="_blank" rel="noopener" class="btn-ghost-lg">
+            All releases
+          </a>
+        </div>
       </div>
 
       <div class="terminal-card reveal">
@@ -437,17 +451,15 @@
           <button class="copy-cmd-btn" id="copy-cmd-btn" aria-label="Copy install command">Copy</button>
         </div>
         <div class="terminal-body mono">
-          <pre id="os-cmd-output"># Run VoltWatch Agent on Windows (from agent/ folder)
-pip install -r requirements.txt
-python -m voltwatch_agent.main `
+          <pre id="os-cmd-output"># 1. Download VoltWatchAgent.exe (no Python needed) &amp; run:
+.\VoltWatchAgent.exe `
   --api https://voltwatch-69ie.onrender.com/api/v1 `
   --token YOUR_DEVICE_TOKEN
 
-# Optional: build standalone dist\VoltWatchAgent.exe
-.\build.bat</pre>
+# Or double-click VoltWatchAgent.exe to use the Setup GUI</pre>
         </div>
         <div class="terminal-foot">
-          <span class="tf-badge" id="os-foot-note">Native tray icon · Windows Credential Manager · Auto-start</span>
+          <span class="tf-badge" id="os-foot-note">Standalone .exe (no Python required) · System tray · Windows Credential Manager</span>
         </div>
       </div>
     </div>
@@ -769,8 +781,8 @@ document.querySelectorAll('[data-mock-dev]').forEach(btn => {
 // ── Cross-Platform Install Tabs ───────────────────────────────────────────────
 const OS_SNIPPETS = {
   win: {
-    cmd: `# Run VoltWatch Agent on Windows (from agent/ folder)\npip install -r requirements.txt\npython -m voltwatch_agent.main \`\n  --api https://voltwatch-69ie.onrender.com/api/v1 \`\n  --token YOUR_DEVICE_TOKEN\n\n# Optional: build standalone dist\\VoltWatchAgent.exe\n.\\build.bat`,
-    note: 'Native tray icon · Windows Credential Manager · Optional standalone .exe via build.bat',
+    cmd: `# 1. Download VoltWatchAgent.exe (no Python needed) & run:\n.\\VoltWatchAgent.exe \`\n  --api https://voltwatch-69ie.onrender.com/api/v1 \`\n  --token YOUR_DEVICE_TOKEN\n\n# Or double-click VoltWatchAgent.exe to use the Setup GUI`,
+    note: 'Standalone .exe (no Python required) · System tray · Windows Credential Manager',
   },
   linux: {
     cmd: `# Install deps & enable systemd user daemon on Linux\n./agent/install-linux.sh \\\n  --api https://voltwatch-69ie.onrender.com/api/v1 \\\n  --token YOUR_DEVICE_TOKEN\n\n# Check background daemon status\nsystemctl --user status voltwatch-agent.service`,

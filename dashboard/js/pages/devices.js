@@ -466,12 +466,13 @@ function _renderInstallInstructions() {
   const el = document.getElementById('install-instructions-card');
   if (!el) return;
   const apiBase = 'https://voltwatch-69ie.onrender.com/api/v1';
+  const winExeUrl = 'https://github.com/ShimboJr/VoltWatch/releases/latest/download/VoltWatchAgent.exe';
   const tabs = {
     windows: [
-      'Clone the repo (or download VoltWatchAgent.exe from GitHub Releases) and open the agent/ folder.',
-      'Install Python dependencies: pip install -r requirements.txt',
-      `Start & pair: python -m voltwatch_agent.main --api ${apiBase} --token YOUR_DEVICE_TOKEN`,
-      'Optional standalone exe: run build.bat inside agent/ to generate dist\\VoltWatchAgent.exe.',
+      'Download VoltWatchAgent.exe using the button above (no Python required).',
+      'Place it anywhere on your trading laptop (e.g. Desktop or Documents).',
+      'Double-click VoltWatchAgent.exe to open the setup dialog, or run via PowerShell:',
+      `.\\VoltWatchAgent.exe --api ${apiBase} --token YOUR_DEVICE_TOKEN`,
       'The VoltWatch icon will appear in your system tray — right-click to enable "Start with Windows".',
     ],
     linux: [
@@ -501,11 +502,17 @@ function _renderInstallInstructions() {
           <button class="chip ${activeOs === 'macos' ? 'chip-info chip-active' : ''}" data-os="macos">🍎 macOS</button>
         </div>
       </div>
+      ${activeOs === 'windows' ? `
+        <div style="display:flex;align-items:center;flex-wrap:wrap;gap:var(--space-2);margin-bottom:var(--space-3)">
+          <a href="${winExeUrl}" class="btn btn-primary btn-sm" download>⬇ Download VoltWatchAgent.exe</a>
+          <a href="https://github.com/ShimboJr/VoltWatch/releases" target="_blank" rel="noopener" class="btn btn-ghost btn-sm">Release notes</a>
+        </div>
+      ` : ''}
       <div class="install-card">
         ${tabs[activeOs].map(s => `
           <div class="install-step">
             <span style="flex-shrink:0">📌</span>
-            <span style="word-break:break-word">${s.startsWith('./agent/') ? `<code>${_esc(s)}</code>` : _esc(s)}</span>
+            <span style="word-break:break-word">${(s.startsWith('./agent/') || s.startsWith('.\\VoltWatchAgent')) ? `<code>${_esc(s)}</code>` : _esc(s)}</span>
           </div>`).join('')}
         <div class="install-step" style="color:var(--c-info)">
           <span>💡</span><span>${_esc(S.installStopNote)}</span>

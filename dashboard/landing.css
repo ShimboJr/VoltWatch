@@ -591,6 +591,10 @@ code, pre, .mono { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, 
   width: 9px; height: 9px; border-radius: 50%; margin-top: 7px; flex-shrink: 0;
   background: var(--brand-grad);
 }
+.platform-downloads {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 12px;
+  margin-top: 28px;
+}
 
 .terminal-card {
   background: #0b1120;
