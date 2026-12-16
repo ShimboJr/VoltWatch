@@ -26,7 +26,7 @@ VoltWatch closes that gap. A lightweight Python tray agent on the laptop reports
 
 | Live status | Critical alarm |
 |:-----------:|:--------------:|
-| ![Live screen — battery gauge, online status, MT5 running](docs/screenshots/live.png) | ![Critical battery takeover — red overlay with percentage and Acknowledge button](docs/screenshots/critical-alarm.png) |
+| ![Live screen — battery gauge, online status, MT5 running](docs/screenshots/live.png) | ![Critical battery takeover — red overlay with percentage and Acknowledge button](docs/screenshots/critical-alarm.jpg) |
 
 | History chart | Timeline / events |
 |:-------------:|:-----------------:|
